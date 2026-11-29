@@ -1,15 +1,9 @@
-"""Product copy — update here when you land on a hackathon idea and name."""
+"""CompanyTwin product copy."""
 
-PRODUCT_NAME = "Untitled"
-PRODUCT_SUBTITLE = "Product name TBD"
-
-PAGE_TITLE = f"{PRODUCT_NAME} · SSI Agent-A-Thon"
-
-HERO_TITLE = "Prototype workspace"
-HERO_LEAD = (
-    "A starter shell for the SSI Agent-A-Thon. Use the chat to smoke-test "
-    "LiteLLM, then replace this page with your real idea."
-)
-
-FOOTER_TEXT = "SSI Agent-A-Thon 2026 · development build"
+PRODUCT_NAME = "CompanyTwin"
+PRODUCT_SUBTITLE = "Operational intelligence"
+PAGE_TITLE = f"{PRODUCT_NAME} · Operations room"
+HERO_TITLE = "Operations room"
+HERO_LEAD = "Work alongside your company's specialist agents."
+FOOTER_TEXT = "SSI Agent-A-Thon 2026"
 EVENT_PILL = "2026"

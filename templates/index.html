@@ -1,111 +1,36 @@
 <!doctype html>
-<html lang="en" data-theme="light">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <title>{{PAGE_TITLE}}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="/static/css/main.css?v=5" />
-    <script src="/static/js/theme.js?v=5" defer></script>
-  </head>
-  <body class="page">
-    <header class="site-header">
-      <div class="site-header__bar">
-        <div class="site-header__inner">
-          <a class="brand" href="/" aria-label="{{PRODUCT_NAME}} home">
-            <span class="brand__title">{{PRODUCT_NAME}}</span>
-            <span class="brand__subtitle">{{PRODUCT_SUBTITLE}}</span>
-          </a>
-          <div class="site-header__actions">
-            <button
-              type="button"
-              class="theme-toggle"
-              id="theme-toggle"
-              aria-label="Switch to dark theme"
-            >
-              <svg
-                class="theme-toggle__icon theme-toggle__icon--sun"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-              </svg>
-              <svg
-                class="theme-toggle__icon theme-toggle__icon--moon"
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.75"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M21 14.5A8.5 8.5 0 0 1 9.5 3 7 7 0 1 0 21 14.5z" />
-              </svg>
-            </button>
-            <span class="site-header__pill">{{EVENT_PILL}}</span>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <main class="main">
-      <div class="shell">
-        <div class="intro">
-          <h1 class="intro__title">{{HERO_TITLE}}</h1>
-          <p class="intro__lead">{{HERO_LEAD}}</p>
-        </div>
-
-        <article class="card">
-          <section class="card__section">
-            <form id="chat-form" novalidate>
-              <div class="field-group">
-                <label class="field-label" for="q">Your message</label>
-                <textarea
-                  id="q"
-                  class="field"
-                  name="message"
-                  rows="4"
-                  placeholder="What would you like to explore?"
-                  autocomplete="off"
-                ></textarea>
-              </div>
-              <div class="form-actions">
-                <button type="submit" class="btn btn--primary" id="ask">
-                  Send message
-                </button>
-              </div>
-            </form>
-          </section>
-
-          <section class="card__section" aria-live="polite">
-            <div class="reply-header">
-              <h2 class="reply-header__title">Response</h2>
-              <span class="reply-header__meta">From your assistant</span>
-            </div>
-            <p id="reply" class="reply is-empty" role="status"></p>
-          </section>
-        </article>
-      </div>
-    </main>
-
-    <footer class="site-footer">{{FOOTER_TEXT}}</footer>
-
-    <script src="/static/js/chat.js?v=5" defer></script>
-  </body>
+<html lang="en" data-theme="dark" data-environment="live">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>{{PAGE_TITLE}}</title>
+  <link rel="stylesheet" href="/static/ops/room.css">
+  <script src="/static/ops/room.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="rail" id="rail">
+      <a class="brand" href="#room" aria-label="{{PRODUCT_NAME}} operations room">
+        <svg viewBox="0 0 48 48" class="brand-mark" fill="none" aria-hidden="true"><path d="M24 3 45 15v18L24 45 3 33V15L24 3Z" stroke="currentColor" stroke-width="1.6"/><path d="m3 15 21 12 21-12M24 27v18M13 9l22 12v18M35 9 13 21v18" stroke="currentColor" stroke-width="1.4"/><circle cx="24" cy="27" r="3" fill="currentColor"/></svg>
+        <span><strong>{{PRODUCT_NAME}}</strong><small>Operational intelligence</small></span>
+      </a>
+      <div class="workspace"><span class="workspace-mark">N</span><span><strong>Northstar Systems</strong><small>Fictional company</small></span></div>
+      <nav id="nav" aria-label="Workspace"></nav>
+      <div class="rail-bottom">
+        <div class="rail-note"><span class="status-dot" id="rail-dot"></span><span id="rail-status">Connecting to engine</span></div>
+        <button id="theme" class="ghost rail-button" aria-label="Toggle light and dark theme"></button>
+        <div class="rail-version">CT / 01 <span>SSI Agent-A-Thon</span></div>
+    </aside>
+    <div class="workspace-shell">
+      <header class="topbar">
+        <div class="breadcrumb"><button id="menu" class="icon-button mobile-menu" aria-label="Toggle navigation">☰</button><span>Workspace</span><span class="crumb-divider">/</span><strong id="breadcrumb">Operations room</strong></div>
+        <div class="top-status"><span id="mode" class="mode-pill"><span class="status-dot"></span>Connecting</span><span class="top-date">Company date <b>01 Dec 2026</b></span><button class="user-mark" id="user-settings" aria-label="Connection settings">NS</button></div>
+      </header>
+      <main id="main" tabindex="-1"></main>
+    </div>
+  </div>
+  <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title">Connection settings</h2><button class="icon-button" id="close-dialog" aria-label="Close dialog">×</button></div><div id="dialog-content"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
 </html>

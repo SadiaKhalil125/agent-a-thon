@@ -12,7 +12,6 @@ import branding
 import config
 from api.ask import router as ask_router
 from api.data import router as data_router
-from api.devconsole import demo_html
 from api.devconsole import router as devconsole_router
 from api.errors import register_error_handlers
 from api.event import router as event_router
@@ -100,11 +99,7 @@ def chat(req: ChatRequest):
 
 @app.get("/", response_class=HTMLResponse)
 def home():
-    # TEMPORARY (owner decision): a simple guided demo page is the home page so it opens on Vercel
-    # (the full test console at /dev is hidden there). Person B: when the product UI is ready,
-    # return render_index() here again and delete devconsole/, api/devconsole.py and
-    # tests/test_devconsole.py.
-    return demo_html()
+    return render_index()
 
 
 app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
