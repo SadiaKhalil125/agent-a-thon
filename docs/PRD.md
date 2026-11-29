@@ -7,7 +7,7 @@ Owner: Participant — product/engineering accountable
 Last updated: 2026-11-28
 Based on: CLAUDE.md context brief (project owner); HACKATHON.md (SSI Agent-A-Thon rules & rubric)
 
-> **Change record (v0.1 → v0.2, owner-approved 2026-11-28):** adds **simulated enterprise connectors** to scope (new domain **INT**, FR-INT-001…006, AC/AT-INT, all **P2**). §4.3 now excludes only **real** integrations; simulated, in-process connectors with dummy endpoints are in scope. No existing FR/NFR/AC/AT ID or meaning changes. Build plan: `docs/BUILD_PLAN.md` v2 §6.
+> **Change record (v0.1 → v0.2, owner-approved 2026-11-28):** adds **simulated enterprise connectors** to scope (new domain **INT**, FR-INT-001…006, AC/AT-INT, all **P2**). §4.3 now excludes only **real** integrations; simulated, in-process connectors with dummy endpoints are in scope. No existing FR/NFR/AC/AT ID or meaning changes.
 
 ---
 
@@ -375,7 +375,7 @@ Relates to: FR-SEC-002; AC-SEC-002-01 · Type: Security/manual · Expected: no r
 | R7 | Open | Submission deadline discrepancy (Nov 29 vs Nov 30 2:00 PM PKT). | No | Treat Nov 30 2:00 PM PKT (HACKATHON.md) as working deadline; confirm with organizers. |
 | R8 | Open | Stack choice (FastAPI vs Next.js) not yet fixed. | No | Decided at architecture stage; current repo is FastAPI. |
 | R9 | Risk | Simulated connectors read as "real integrations" and mislead evaluators. | No | FR-INT-006: persistent "Simulated" labels, category names not vendor logos, `mode:"simulated"` in the contract; pitch wording "designed to plug in", never "integrated with" a named vendor. |
-| R10 | Risk | Integration breadth competes with the core Flow A for time. | No | Domain INT is P2; scheduled after the Day-1 milestone; defined cut lines in `docs/BUILD_PLAN.md` §6; core Flow A must not slip. |
+| R10 | Risk | Integration breadth competes with the core Flow A for time. | No | Domain INT is P2; scheduled after the Day-1 milestone; cut lines defined in `docs/phases.md`; core Flow A must not slip. |
 
 No blocking unknowns prevent a responsible architecture stage.
 

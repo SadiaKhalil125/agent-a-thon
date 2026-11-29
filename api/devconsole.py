@@ -1,4 +1,4 @@
-"""GET /dev: a single-page engine test console for Person A (not the product UI).
+"""GET /dev: a single-page engine test console (not the product UI).
 
 Serves one static HTML file that calls the public API. No model call, no data of its own.
 Disabled (404) on Vercel unless DEV_CONSOLE=1, so it never ships by accident.

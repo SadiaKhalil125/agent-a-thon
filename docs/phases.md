@@ -5,9 +5,9 @@ Status: Draft
 Version: 0.3
 Owner: Participant
 Last updated: 2026-11-28
-Based on: docs/PRD.md v0.2, docs/architecture.md v0.3, docs/design.md v0.1, docs/rules.md v0.3, docs/BUILD_PLAN.md v2
+Based on: docs/PRD.md v0.2, docs/architecture.md v0.3, docs/design.md v0.1, docs/rules.md v0.3
 
-> **v0.3 (2026-11-28):** adds the **simulated-connectors** tickets **TASK-024…028** (PRD v0.2 Domain INT, P2), a **track assignment** (Person A engine / Person B experience, §4a), `docs/contracts.md`, and the INT rows of the traceability matrix. TASK-011 retitled to the implemented specialist set (HR/Resource + Finance; Observer/Sales stretch) per BUILD_PLAN v2. All v0.2 IDs and links are unchanged.
+> **v0.3 (2026-11-28):** adds the **simulated-connectors** tickets **TASK-024…028** (PRD v0.2 Domain INT, P2), a **work grouping** (engine / experience, §4a), `docs/contracts.md`, and the INT rows of the traceability matrix. TASK-011 retitled to the implemented specialist set (HR/Resource + Finance; Observer/Sales stretch). All v0.2 IDs and links are unchanged.
 
 > v0.2: orchestration is **LangGraph** (architecture ADR-002/003 revised). Affected tickets (008, 009, 010, 012, 013, 014) and the risk table updated below; IDs and traceability unchanged. TASK-001 already added `langgraph`/`langchain-openai` to `requirements.txt`.
 
@@ -93,15 +93,15 @@ Based on: docs/PRD.md v0.2, docs/architecture.md v0.3, docs/design.md v0.1, docs
 | TASK-S3 | (Stretch) Constraint-conflict 2nd scenario | — | P2 | Planned | 012 | FR-PLAN-004; AT-PLAN-004 |
 | TASK-S4 | (Stretch) Synthetic permission demo | — | P3 | Planned | 015 | FR-SEC-003 |
 
-### 4a. Track assignment (two people in parallel; see `docs/BUILD_PLAN.md` v2 §4, §7, §8)
+### 4a. Work grouping (engine and experience; one owner works through both)
 
-| Track | Owner | Tickets (in order) |
+| Group | Scope | Tickets (in order) |
 |---|---|---|
-| **A — Engine** | Person A | 004, 005, 006, 007, 008, 009, 010, **024**, 011, 012, 013, **025**, 014, **026**, 019, 020, 021, 028 (stretch); A also lands the C0 docs change-control commit and cleans up `/api/chat` |
-| **B — Experience** | Person B | 002, 015, 016, 017, 018, **027a, 027b, 027c**, 022; B also builds `static/js/api-client.js` + `static/mock/` (live/mock switch) and flips to live at the end |
-| **Together** | both | 001/003 (done), `docs/contracts.md` at C0, 023 release |
+| **Engine** | Backend, solver, agents, API | 004, 005, 006, 007, 008, 009, 010, **024**, 011, 012, 013, **025**, 014, **026**, 019, 020, 021, 028 (stretch); also the docs change-control commit and the `/api/chat` clean-up |
+| **Experience** | Product UI | 002, 015, 016, 017, 018, **027a, 027b, 027c**, 022; also the API client and mock fixtures (live/mock switch), flipped to live at the end |
+| **Shared** | both | 001/003 (done), `docs/contracts.md`, 023 release |
 
-Sync points C0–C5 and cut lines for the integration tickets are in BUILD_PLAN §6 and §9. TASK-024…026 start only after TASK-010 (Day-1 milestone).
+Cut lines for the integration tickets: drop the later builders first (see TASK-026). TASK-024…026 start only after TASK-010 (Day-1 milestone).
 
 ---
 
@@ -187,11 +187,11 @@ Status: Planned · Priority: P2 · Phase: P4 · Links: FR-INT-004, FR-INT-005; A
 Objective: Pure ActionBuilders (messaging, email, tracker, erp, crm, docs, sheets, scheduling, esign, calendar block) produce artifacts from solver output + seed facts with **no model call**; `done.plannedActions[]` (dry run), `/api/execute` → `actions[]` with idempotency keys, `/api/outcome` → `reread[]`.
 In scope: `integrations/actions/*`, execute/outcome wiring, idempotent replay, audit entries for approval and actions.
 Out of scope: UI (TASK-027c); persistence of any kind.
-Implementation notes: build order messaging, email, tracker, erp, crm, docs, sheets, scheduling, then esign and calendar block (cut-line order, BUILD_PLAN §6). Actions run only after the approval gate validates `approvedPlanId`.
+Implementation notes: build order messaging, email, tracker, erp, crm, docs, sheets, scheduling, then esign and calendar block (cut-line order). Actions run only after the approval gate validates `approvedPlanId`.
 Verification: AT-INT-004-01, AT-INT-005-01 (same key → same result), AT-INT-sec-01.
 Definition of done: every artifact kind matches `docs/contracts.md`; planned and executed actions correspond one to one.
 
-### TASK-027a/b/c: Integrations UI (Person B)
+### TASK-027a/b/c: Integrations UI
 Status: Planned · Priority: P2 · Phase: P5 · Links: see register · Depends on: see register (built against mock fixtures until the engine tickets land)
 - **027a** Connected Systems hub (tiles grouped by tier, persistent "Simulated connectors, demo data" badge, auth/scope/rate-limit chips, payload drawer) and the event inbox (preset cards with signed-webhook payloads, "Receive event").
 - **027b** Integration-call chips in each agent step (system glyph, method, path, status, ms, request id) and source links on evidence chips.
@@ -220,8 +220,8 @@ Definition of done: live URL works incognito; submission fields ready; no secret
 
 ## 6. Git & collaboration
 
-- **Two people in parallel (v0.3)**, PR-based: `feat/TASK-NNN-brief` off `main`; squash-merge; `TASK-NNN` in commit/PR. `main` auto-deploys, so it stays green. Track split and file ownership: §4a and `docs/BUILD_PLAN.md` v2 §4; rules §9a.
-- One ticket in progress **per person**; never the same ticket or the same file as the other person. The solver (TASK-006/007) and the step contract (`docs/contracts.md`, TASK-009/010) are the shared cores — B builds against mock fixtures until the engine tickets land.
+- **Individual work (v0.3)**, PR-based: `feat/TASK-NNN-brief` off `main`; squash-merge; `TASK-NNN` in commit/PR. `main` auto-deploys, so it stays green. Work grouping: §4a; working rules: rules §9a.
+- One ticket in progress at a time. The solver (TASK-006/007) and the step contract (`docs/contracts.md`, TASK-009/010) are the shared cores; the UI builds against mock fixtures until the engine tickets land.
 - CI (TASK-003) must pass before merge.
 
 ---
@@ -230,7 +230,7 @@ Definition of done: live URL works incognito; submission fields ready; no secret
 
 - **Per-ticket:** rules §12 Definition of Done (observed `ruff`+types+`pytest` green; linked ATs passing/recorded; diff clean).
 - **CI gate:** Ruff + type check + pytest on every PR.
-- **P2 integration tickets (024–027c) do not gate release**; if behind, apply the cut lines in BUILD_PLAN §6 rather than slipping P1.
+- **P2 integration tickets (024–027c) do not gate release**; if behind, apply the cut lines (drop the later integration tickets first) rather than slipping P1.
 - **Release gate (PRD §12):** all **P1** ATs pass or have recorded honest manual verification; real-call orchestration visible; no key in client/repo; no real data; run stays within budget; live URL works incognito and stays deployed; submission package complete.
 - **Rollback:** redeploy prior Vercel build (stateless; nothing to restore).
 
@@ -307,7 +307,7 @@ Definition of done: live URL works incognito; submission fields ready; no secret
 | AR6 | langchain/langgraph bundle vs Vercel function size limit | Measured in TASK-003 (first deploy); trim optional extras if over. |
 | AR7 | `/mock/*` prefix clash/routing on Vercel | Verify on first push after TASK-024. |
 | R9 | Simulated connectors read as real integrations | FR-INT-006 labeling; pitch says "designed to plug in". |
-| R10 | Integration breadth competes with core Flow A | P2, after TASK-010; cut lines in BUILD_PLAN §6; B builds against mock. |
-| R11 | Contract drift between the two tracks | `docs/contracts.md` frozen at C0; golden fixtures from TASK-006 at C1. |
+| R10 | Integration breadth competes with core Flow A | P2, after TASK-010; cut lines defined in this file; the UI builds against the mock. |
+| R11 | Contract drift between the engine and the UI | `docs/contracts.md` frozen at C0; golden fixtures from TASK-006 at C1. |
 
 **Scope discipline:** no build work is scheduled for excluded features; stretch tickets start only after the P1 release gate is met.

@@ -3,14 +3,14 @@ Project: CompanyTwin AI (organizational digital twin)
 Status: **Frozen v1** (changes need both teammates; see "Change rules")
 Version: 1.0
 Last updated: 2026-11-28
-Based on: docs/PRD.md v0.2, docs/architecture.md v0.3, docs/BUILD_PLAN.md v2 §5
+Based on: docs/PRD.md v0.2, docs/architecture.md v0.3
 
-> This is the **only coupling** between Person A (engine) and Person B (experience). A implements it; B builds against it using `static/mock/*` fixtures and the live/mock switch in `static/js/api-client.js`. Numbers in fixtures are illustrative until A's solver publishes golden payloads to `tests/fixtures/` (checkpoint C1); after that, fixtures must be diffed against the real payloads.
+> This is the **only coupling** between the engine and the UI. The engine implements it; the UI is built against it. Real captured payloads live in `tests/fixtures/` (`api_samples.json`, `solver_golden.json`); any UI fixture must be diffed against them.
 
 ## Change rules
 - **Frozen:** event names, existing field names and meanings, the `Plan` shape, and every `artifact` shape below.
-- **Additive optional fields** are allowed: the author tells the other person in the same hour; consumers must ignore unknown fields.
-- **Breaking changes** (rename/remove/retype) need both people's approval and a version bump here (a rules §10 contract change).
+- **Additive optional fields** are allowed: they are recorded in this file when added; consumers must ignore unknown fields.
+- **Breaking changes** (rename/remove/retype) need the owner's approval and a version bump here (a rules §10 contract change).
 - All data is fabricated. No real vendors, names or domains (use `example.com`).
 
 ## Conventions
@@ -66,7 +66,7 @@ Every event is also derivable from `done` so a buffered (non-streaming) fallback
 ### `POST /api/reset`
 Returns the initial state (same shape as `/api/state`).
 
-## 2. Mock rule for Person B
+## 2. Mock rule for the UI
 `static/js/api-client.js` has `MODE = live | mock`. Default is live with automatic fallback to `static/mock/*` on 404/501 and a small "Demo data" badge. A mock SSE player replays `static/mock/run-stream.json` with realistic delays and includes variants: node failed, budget exhausted, verifier rejects then revises, no feasible plan, buffered playback.
 
 ## 3. Simulated integrations (additive; all optional for older clients; P2)
@@ -132,8 +132,8 @@ Artifacts are built deterministically from solver output and seed facts; **no mo
 ### Outcome re-read
 `/api/outcome` → `reread[] = [{ system, path, match }]`, one entry per system touched.
 
-## 3a. Additive fields implemented by Person A (heads-up for Person B; all optional to consume)
-Implemented in `GET /api/state` (2026-11-28, TASK A3). Existing fields are unchanged.
+## 3a. Additive fields implemented in the engine (all optional to consume)
+Implemented in `GET /api/state` (2026-11-28). Existing fields are unchanged.
 - top level: `horizonDays` (30), `customers[{id, name}]`
 - `tasks[]`: `name`, `requiredSkill`
 - `people[]`: `role`, `kind` (`"employee"` | `"contractor"`)
@@ -142,14 +142,14 @@ Implemented in `GET /api/state` (2026-11-28, TASK A3). Existing fields are uncha
 - Error handling: validation failures return HTTP 400 `{error, code:"ValidationError"}`; unexpected failures 500 `{error, code:"InternalError"}`; no input is echoed back.
 - Golden solver payloads for building fixtures: `tests/fixtures/solver_golden.json` (per preset: impact, resources, finance, candidate plans, revised plan, applied state, outcome). `Plan.deadlines[].name` is the milestone name; `projectCompletion` keys are `A` and `B`.
 
-Implemented in `POST /api/run/stream` (2026-11-28, TASK A5; Impact node only until A6):
+Implemented in `POST /api/run/stream` (2026-11-28; Impact node only at that point):
 - `failed` carries an extra `code` (`UpstreamModelError` | `BudgetExceeded` | `InternalError`). After a `failed` event the stream **ends: no `done`** is sent (nothing verified exists). Any other node completed earlier stays valid.
 - Event order today: `run_started`, `node_started`, `budget` (sent right after the call is reserved), `node_completed`, `done`. `done` currently has `plans: []` and `verdict: null` until the Planner and Verifier land.
 - `run_started.event` is the preset's `{unavailable[{personId, startDay, endDay}]}`; `node_completed.evidenceUsed[]` refs look like `preset:<id>`, `task:<id>`, `milestone:<id>`, `commitment:<id>`, `invoice:<id>` (`source` is the system name for the preset, `twin` for seed entities).
 - Pre-stream errors are normal JSON: unknown or malformed `presetId` → 400 `ValidationError`; provider env missing → 503 `NotConfigured`. Per-run model-call budget = `MAX_CALLS_PER_RUN` (default 8).
 - Streaming headers: `Cache-Control: no-cache, no-transform`, `X-Accel-Buffering: no`.
 
-Implemented in the full graph (2026-11-28, TASK A6 / TASK-011, 012, 013) — supersedes the "Impact node only" notes above:
+Implemented in the full graph (2026-11-28, TASK-011, 012, 013) — supersedes the "Impact node only" notes above:
 - Node order: `impact`, then `hr_resource` and `finance` **in parallel** (their `node_started`/`budget`/`node_completed` events may interleave in any order), then `planner`, `verifier`, and on a rejection `planner` (status `revised`) and `verifier` again. So `planner` and `verifier` can each appear twice; a full run is 7 model calls (default budget 8).
 - `node_completed.status`: `done`; the first `verifier` is `rejected`; the second `planner` is `revised`.
 - `planner` `node_completed` adds `plans[]` (full `Plan` objects; after a rejection the rejected plan has `status:"rejected"` and its revision is included with `revisesPlanId`) and `recommendedPlanId`. `verifier` `node_completed` adds `verdict{planId, decision, reason}`; `derivedFacts` hold the engine's feasibility result per plan.
@@ -158,20 +158,20 @@ Implemented in the full graph (2026-11-28, TASK A6 / TASK-011, 012, 013) — sup
 - `failed.code` adds `InvalidModelOutput` (the Planner's reply was not a valid choice). A failure in any node ends the stream with no `done`.
 - Measured with a real model on 2026-11-28: a full run took about 12 s.
 
-Implemented in execute / outcome / reset (2026-11-28, TASK A7 / TASK-014):
+Implemented in execute / outcome / reset (2026-11-28, TASK-014):
 - `POST /api/execute {presetId, approvedPlanId}` returns `{applied: true, twin}` where `twin` is `{presetId, planId, schedule[{taskId, personId, startDay, endDay}], projectCompletion, milestones[{milestoneId, dueDay, completionDay, met}], invoiceEligible, incrementalCost, budgetRemaining, conflicts[]}`. `actions` and `audit` are not included yet (TASK-026).
 - The approval gate is server-side: a missing, empty or unknown `presetId`/`approvedPlanId` is 400 `ValidationError` and nothing is applied. A plan the engine finds infeasible (the naive "reassign to the backup" plan) is **409 `PlanRejected`** (new additive error code). `plan-wait`, `plan-backup-revised` and `plan-contractor` can be approved.
 - The server keeps no session: execute is a pure function of `(presetId, approvedPlanId)`, so repeating it returns the same twin.
 - `POST /api/outcome {presetId, approvedPlanId, twin?}` returns `{match, expected, actual, deltas[{field, expected, actual}]}`. Additive optional `twin`: send back the `twin` you got from `/api/execute`; only its `schedule` is trusted, everything else is re-derived, so a drifted or tampered schedule yields `match:false` with deltas (`projectCompletion.A`, `deadline.<milestone>`, `invoiceEligible`, `conflict`). A `twin` that references unknown tasks, people or days is 400 `ValidationError`. `reread` is not included yet (TASK-026).
 - `POST /api/reset` returns the same body as `GET /api/state`.
 
-Implemented in hardening (2026-11-28, TASK A8 / TASK-019/020/021):
+Implemented in hardening (2026-11-28, TASK-019/020/021):
 - `GET /api/health` now also returns `passcodeRequired: boolean`. When the server sets `DEMO_PASSCODE`, `POST /api/run/stream` (and the deprecated `/api/chat`) require header `X-Demo-Passcode`; a missing or wrong value is 401 `{error:"A valid passcode is required.", code:"Unauthorized"}`. With no passcode configured nothing changes. The UI should show a passcode field only when `passcodeRequired` is true.
 - A run that exceeds the server time cap ends with SSE `failed {node:"run", message:"The run took too long and was stopped.", code:"Timeout"}` and no `done`. The model-call budget is `MAX_CALLS_PER_RUN` (default 8; a full run uses 7).
 - Request bodies over 64 KB are 413 `{error:"The request is too large.", code:"ValidationError"}`. Every response carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.
 - Unhandled server errors are always `{error:"Something went wrong. Please try again.", code:"InternalError"}` with no detail. An `/api/outcome` twin with more than 50 schedule segments is 400 `ValidationError`.
-- `/api/chat` is deprecated and will be removed once `static/js/chat.js` and the chat form are gone (B8).
-- `GET /dev` is Person A's developer test console. It is **not** part of this contract and not a product surface: do not link to it, depend on it or copy it. It returns 404 on Vercel unless `DEV_CONSOLE=1`.
+- `/api/chat` is deprecated and will be removed once `static/js/chat.js` and the chat form are gone (`templates/index.html` no longer loads `chat.js`).
+- `GET /dev` is the developer test console. It is **not** part of this contract and not a product surface: do not link to it, depend on it or copy it. It returns 404 on Vercel unless `DEV_CONSOLE=1`.
 - Real payload samples (state, full run stream, execute, outcome, the 409 refusal) are in `tests/fixtures/api_samples.json`; use them as the shape reference for `static/mock/*`. Fact tags in those payloads are lowercase `fact|calculated|estimate`.
 
 Implemented for the client-meeting scenario (2026-11-28; seed-schema addition requested and approved by the owner; no new agent):
@@ -188,9 +188,9 @@ Implemented in the tier-1 connectors (2026-11-28, TASK A-INT1 / TASK-024):
 - `GET /api/integrations` serves the five tier-1 manifests (`hris`, `tracker`, `erp`, `crm`, `calendar`; each `mode:"simulated"`, `tier:1`, `capabilities:["read"]`); `GET /api/integrations/{id}/sample` works for all five. `lastSync` is a fixed constant (deterministic). Unknown id → 404 `ValidationError`.
 - `/mock/*` read endpoints are live exactly as listed in section 3, except `POST /mock/hris/webhooks/leave-approved`, which arrives with TASK-025 (signatures). Every response carries header `X-Simulated: true`. Unknown record → 404 `{error:"Record not found.", code:"ValidationError"}`. Records are addressable by their system id (`NS-142`, `HR-1001`, `ACC-1001`) and by seed id (`T-A-INT`, `PER-DEV1`).
 - Additive: `GET /mock/calendar/freebusy?person=<id>&preset=<presetId>` takes an optional `preset` to include that disruption's out-of-office windows. `person` accepts seed id, HRIS id or work email.
-- Seed records now carry `source{system, externalId}` (people→hris `HR-100x`, tasks→tracker `NS-142/143/150`, invoices→erp `ERP-INV-90001`, commitments and customers→crm `COM-500x`, `ACC-100x`). These are not yet in `GET /api/state`; tell me if the UI wants them.
+- Seed records now carry `source{system, externalId}` (people→hris `HR-100x`, tasks→tracker `NS-142/143/150`, invoices→erp `ERP-INV-90001`, commitments and customers→crm `COM-500x`, `ACC-100x`). These are not yet in `GET /api/state`; add them if the UI needs them.
 
-## 3b. "Ask the company" and the company data (additive, ADR-006; implemented by Person A)
+## 3b. "Ask the company" and the company data (additive, ADR-006; implemented in the engine)
 
 Separate from the recovery flow above, which is unchanged. The company is a fabricated read-only SQLite database (`data/company/northstar.db`, regenerated by `python -m datahub.generate`; company "today" is 2026-12-01). Same error shape and passcode rules as every other endpoint.
 

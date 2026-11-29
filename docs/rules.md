@@ -7,7 +7,7 @@ Owner: Participant
 Last updated: 2026-11-28
 Based on: docs/PRD.md v0.2, docs/architecture.md v0.3, docs/design.md v0.1
 
-> v0.3: adds **simulated-connector rules** (§3, §5, §7, §8) and the **two-person parallel working rules** (§9a). See `docs/BUILD_PLAN.md` v2.
+> v0.3: adds **simulated-connector rules** (§3, §5, §7, §8) and the **working rules** (§9a).
 
 > v0.2: orchestration is **LangGraph** (architecture ADR-002/003 revised). Dependency and model-call rules updated below; everything else unchanged.
 
@@ -122,13 +122,13 @@ Based on: docs/PRD.md v0.2, docs/architecture.md v0.3, docs/design.md v0.1
 
 ---
 
-## 9a. Two-person parallel working rules (v0.3)
+## 9a. Working rules (v0.3)
 
-- Two people work in parallel with separate Cursor agents; the split, file ownership and sync points are in `docs/BUILD_PLAN.md` v2 §4 and §9.
-- **Person A (engine)** owns `twin/ data/seed/ agents/ orchestration/ integrations/ api/ app.py config.py tests/ (not tests/ui/) pyproject requirements .github/` and the planning docs PRD/architecture/rules/phases. **Person B (experience)** owns `templates/ static/ branding.py FRONTEND.md docs/design.md tests/ui/`. Never edit the other person's files; message them instead.
-- **`docs/contracts.md` is the only coupling.** Additive optional fields: tell the other person. Breaking changes need both people (this is a §10 contract change).
-- `docs/memory.md`: each person edits only their own track section. `docs/phases.md`: status column only, one row at a time, rebase first.
-- Never work the same `TASK-*` at the same time; branches `feat/TASK-NNN-brief`; rebase on `main` at least every few hours; `main` must always boot.
+- One owner works through one ticket at a time with an AI agent; the build order and tickets are in `docs/phases.md`.
+- **Module boundaries.** The engine (`twin/ data/ datahub/ agents/ orchestration/ integrations/ api/ app.py config.py`) and the UI (`templates/ static/ branding.py FRONTEND.md docs/design.md`) are kept separate, and `tests/` covers both. The UI reaches the engine only through the HTTP contract.
+- **`docs/contracts.md` is the only coupling between the engine and the UI.** Additive optional fields are recorded there; breaking changes need owner approval (this is a §10 contract change).
+- `docs/memory.md` records verified state only; `docs/phases.md`: update the status column one row at a time.
+- Never work two `TASK-*` at once; branches `feat/TASK-NNN-brief`; rebase on `main` regularly; `main` must always boot and pass CI.
 
 ---
 
