@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 
-from datahub import dictionary
+from datahub import dictionary, scenario_twin
 
 AREA_TITLES = {
     "crm": "Sales and CRM Analyst",
@@ -56,18 +56,35 @@ Reply with ONE JSON object and nothing else:
 {{"mode": "company" | "general" | "event", "areas": [{{"area": "<one of the areas>", \
 "question": "<self-contained question for that analyst, with names and dates spelled out>"}}], \
 "reply": "<only for mode general>", \
-"event": {{"person": "<full name as typed>", "start_date": "<YYYY-MM-DD or null>", \
-"working_days": <integer>}}}}
+"event": {{"people": [{{"person": "<name as typed>", "start_day": <int or null>, \
+"end_day": <int or null>, "start_date": "<YYYY-MM-DD or null>", "working_days": <int or null>, \
+"available_from_day": <int or null>}}], "request": {{"account": "<client as typed>", \
+"title": "<what is asked for>", "skill": "<skill>", "days": <int>, "due_day": <int or null>, \
+"due_date": "<YYYY-MM-DD or null>", "amount": <int, USD>}} or null}}}}
 
 Rules:
 - mode "event": the user REPORTS something that has happened or will happen and that disrupts \
-work, and the event is that a named employee is on leave, sick or otherwise out for some days \
-(for example "Camila is on leave for the next 6 days"). Fill "event" only (no areas). \
-"person" is the name as typed; "start_date" is the first day out, resolved against today, or null \
-if the user did not say (it then means today); "working_days" is the number of days out. \
-This is different from a QUESTION about leave (e.g. "who is on leave tomorrow?"), which is \
-mode "company". Other reported events (resignations, outages, budget cuts) are not supported \
-yet: use mode "general" and say so plainly.
+work. Fill "event" only (no areas). This is different from a QUESTION about leave (e.g. "who is \
+on leave tomorrow?"), which is mode "company". Three kinds are supported, alone or combined: \
+(1) a named person is out, sick, on leave, on jury duty or pulled onto other duty for some \
+days; (2) a person (often a contractor) cannot start before a day, e.g. "can't start before day \
+4" gives "available_from_day": 4; (3) a client asks for new paid work: put it in "request" \
+("people" is then empty unless people are also out). Other reported events (resignations, \
+outages, budget cuts) are not supported yet: use mode "general" and say so plainly.
+- Fill "people" with one item per named person; "person" is the name as typed. "Day N" means the \
+N-th working day, where day 1 is today. "the first four working days" is start_day 1, end_day \
+4; "from day 3 to day 6" is start_day 3, end_day 6; "for the next 6 days" with no day numbers is \
+working_days 6 and no start. Use "start_date" (YYYY-MM-DD, resolved against today) only when \
+the user gives a calendar date. Leave a field null when the user did not say it; never guess.
+- Use the conversation so far: if an earlier message in it reported someone out and the new \
+message adds a related constraint (for example the contractor cannot start before day 4), put \
+BOTH in "people".
+- The scenario team is: {team}. Write their full names. Their clients are Orbit Retail and \
+Harbor Logistics; a client that is not known may be a brand-new account, which is fine.
+- "request": "skill" is the closest of {skills} (backend: scripts, data and services; \
+integration: connectors and APIs; qa: testing). "days" is the effort in working days; \
+"due_day" is the day number it must be delivered by (or "due_date"); "amount" is the money in \
+USD as a whole number ("$4,500" is 4500).
 - mode "company": the question can be answered from company data. Pick 1 to 3 areas (fewest that \
 suffice). Each area question must stand alone (no "it" or "that project"). Questions that cross \
 areas (e.g. developers on a project with overdue invoices) go to the area holding most of the \
@@ -86,6 +103,8 @@ def build_orchestrator_messages(
         scopes="; ".join(f"{a}: {s}" for a, s in AREA_SCOPE.items()),
         today=today,
         weekday=weekday,
+        team=", ".join(f"{n} ({r})" for n, r in scenario_twin.roster()),
+        skills=", ".join(scenario_twin.seed_skills()),
     )
     return [SystemMessage(content=system), HumanMessage(content=_with_history(question, history))]
 

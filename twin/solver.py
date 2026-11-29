@@ -153,6 +153,8 @@ def _schedule(
         if not honor_bookings and booking.personId in override_people:
             displaced.append(booking)
             continue
+        if any(day in blocked[booking.personId] for day in booking.days()):
+            continue  # the person is out on those days: the task is scheduled afresh below
         result.allocated[booking.taskId] = [(booking.personId, d) for d in booking.days()]
         busy[booking.personId].update(booking.days())
 

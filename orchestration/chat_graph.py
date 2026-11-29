@@ -33,7 +33,7 @@ from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Send
 
 from agents import chat_roles, chat_tools, llm
-from datahub import db, event_twin
+from datahub import db, event_twin, typed_events
 from orchestration.budget import BudgetExceededError, RunBudget
 
 logger = logging.getLogger("companytwin.chat")
@@ -41,6 +41,7 @@ logger = logging.getLogger("companytwin.chat")
 MAX_ROUNDS = 4  # model calls per specialist (3 tool rounds, the last one must answer)
 MAX_TOOLS_PER_ROUND = 4
 MAX_AREAS = 3
+MAX_EVENT_PEOPLE = 4
 MAX_ARG_CHARS = 300  # argument values shown in the stream
 
 _CITATION = re.compile(r"\[c(\d+)\]")
@@ -177,6 +178,73 @@ def _reserve_model_call(ctx: ChatContext) -> None:
 # ---- orchestrator -------------------------------------------------------------------------
 
 
+def _opt_int(value: Any, low: int = 0, high: int = 1_000_000) -> int | None:
+    """A whole number in range, or None when the model left it out (null)."""
+    if value is None:
+        return None
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+        raise llm.InvalidModelOutputError("The model's answer could not be used.")
+    return value
+
+
+def _opt_text(value: Any, limit: int) -> str | None:
+    if value is None or value == "" or value == "null":
+        return None
+    if not isinstance(value, str) or len(value) > limit:
+        raise llm.InvalidModelOutputError("The model's answer could not be used.")
+    return value.strip() or None
+
+
+def _parse_event_spec(event: dict[str, Any]) -> dict[str, Any]:
+    """The facts of a reported event: who is out and when, and/or a client request.
+
+    Shape checks only; resolving names, days and accounts happens in code (`typed_events`).
+    """
+    bad = llm.InvalidModelOutputError("The model's answer could not be used.")
+    raw_people = event.get("people") or []
+    request = event.get("request")
+    if not isinstance(raw_people, list) or len(raw_people) > MAX_EVENT_PEOPLE:
+        raise bad
+    if not raw_people and not isinstance(request, dict):
+        raise bad
+    people: list[dict[str, Any]] = []
+    for item in raw_people:
+        name = item.get("person") if isinstance(item, dict) else None
+        if not isinstance(name, str) or not name.strip() or len(name) > 80:
+            raise bad
+        people.append(
+            {
+                "person": name.strip(),
+                "start_day": _opt_int(item.get("start_day"), 1, 99),
+                "end_day": _opt_int(item.get("end_day"), 1, 99),
+                "start": _opt_text(item.get("start_date"), 10),
+                "days": _opt_int(item.get("working_days"), 1, 99),
+                "from_day": _opt_int(item.get("available_from_day"), 1, 99),
+            }
+        )
+    parsed_request: dict[str, Any] | None = None
+    if request is not None:
+        if not isinstance(request, dict):
+            raise bad
+        account, title, skill = (
+            _opt_text(request.get(k), 80) for k in ("account", "title", "skill")
+        )
+        if not (account and title and skill):
+            raise bad
+        parsed_request = {
+            "account": account,
+            "title": title,
+            "skill": skill,
+            "days": _opt_int(request.get("days"), 1, 999),
+            "due_day": _opt_int(request.get("due_day"), 1, 99),
+            "due": _opt_text(request.get("due_date"), 10),
+            "amount": _opt_int(request.get("amount"), 1, 10_000_000),
+        }
+    return {"people": people, "request": parsed_request}
+
+
 def parse_route(text: str) -> dict[str, Any]:
     """Validate the orchestrator's JSON. Anything outside the contract is refused."""
     start, end = text.find("{"), text.rfind("}")
@@ -192,6 +260,13 @@ def parse_route(text: str) -> dict[str, Any]:
         if not isinstance(reply, str) or not reply.strip() or len(reply) > 4000:
             raise llm.InvalidModelOutputError("The model's answer could not be used.")
         return {"mode": "general", "reply": reply.strip(), "areas": []}
+    if mode == "event" and isinstance(data.get("event"), dict) and "person" not in data["event"]:
+        return {
+            "mode": "event",
+            "reply": "",
+            "areas": [],
+            "event": _parse_event_spec(data["event"]),
+        }
     if mode == "event":
         event = data.get("event")
         person = event.get("person") if isinstance(event, dict) else None
@@ -315,10 +390,30 @@ def _event_answer(mode: str, text: str, event: dict[str, Any] | None = None) -> 
     return answer
 
 
+def _scenario_event_answer(spec: dict[str, Any]) -> dict[str, Any]:
+    """Absences and/or a client request: pick the company model by code and prove it is real."""
+    try:
+        event = typed_events.resolve_spec(spec)
+        twin = typed_events.build_twin(event)  # raises NoImpactError / EventError
+    except event_twin.NoImpactError as exc:
+        return {"answer": _event_answer("clarify", f"{exc} No recovery flow is needed.")}
+    except event_twin.EventError as exc:
+        return {"answer": _event_answer("clarify", str(exc))}
+    except (ValueError, TypeError):  # an out-of-range value from the model
+        return {"answer": _event_answer("clarify", "I could not read the dates or days.")}
+    return {
+        "answer": _event_answer(
+            "event", typed_events.describe(event, twin), event.model_dump(mode="json")
+        )
+    }
+
+
 def event_node(state: ChatState) -> dict[str, Any]:
     """Resolve the reported leave to a real employee and check it disrupts work. If it does, the
     answer carries the event so the demo starts the recovery flow; if not, it says why."""
     spec = state.get("event", {})
+    if "person" not in spec:
+        return _scenario_event_answer(spec)
     start = spec.get("start")
     try:
         event = event_twin.resolve_leave(

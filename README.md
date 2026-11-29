@@ -17,14 +17,14 @@ A deterministic solver (`twin/solver.py`) computes **every number**: what an eve
 
 ## Demo events to try
 
-Type any of these straight into the chat. Each is grounded in the Northstar seed data (people: **Dana Reyes**, **Marcus Lee**, **Quinn Okafor**, **Priya Nair**; projects: **Project A → Orbit Retail**, **Project B → Harbor Logistics**; deadlines: M-A day 6 / M-B day 4; money: INV-1 $8,000, recovery budget $2,000, contractor $1,500) and stresses a **different** dependency path.
+Type any of these straight into the chat (days are working days counted from today: "day 1" is today). Events that name these people or these clients run on the Northstar scenario below; one other employee being out, or a request from another account on file, runs on the large company database. Each is grounded in the Northstar seed data (people: **Dana Reyes**, **Marcus Lee**, **Quinn Okafor**, **Priya Nair**; projects: **Project A → Orbit Retail**, **Project B → Harbor Logistics**; deadlines: M-A day 6 / M-B day 4; money: INV-1 $8,000, recovery budget $2,000, contractor $1,500) and stresses a **different** dependency path.
 
 **Absences — someone becomes unavailable**
 
 1. **"Dana Reyes just called in sick for the first four working days."** — The senior dev's payment-gateway integration slips; Project A acceptance (day 6), the Orbit Retail go-live, and the **$8,000** invoice are at risk. The core scenario.
-2. **"Quinn Okafor is on jury duty from day 3 to day 6."** — Quinn is the only QA engineer, so acceptance testing can't run even though dev work is fine — the milestone and $8,000 invoice are still exposed. A single-point-of-failure the dev scenarios don't show.
-3. **"Marcus Lee is pulled onto an urgent on-call rotation for days 2 to 4."** — Shifts the story to **Harbor Logistics**: the billing hotfix (due day 4) is at risk, and the usual backup for Dana is gone too.
-4. **"Our contractor Priya Nair can't start before day 4 this week."** — Constrains the "bring in the contractor" option. Pair with #1 to watch the **Verifier reject** an infeasible plan and the Planner revise.
+2. **"Quinn Okafor is on jury duty from day 3 to day 6."** — Quinn is the only QA engineer on the team, so acceptance testing stops: waiting misses the day-6 acceptance date and the **$8,000** invoice. The only cover is a QA engineer taken from the company records (the event says so). A single point of failure the dev scenarios don't show.
+3. **"Marcus Lee is pulled onto an urgent on-call rotation for days 2 to 4."** — Shifts the story to **Harbor Logistics**: Marcus's booked days on the billing hotfix (due day 4) are released, so waiting or handing it to Dana misses day 4 and only the contractor saves it. He is also Dana's usual backup, so this shows what a missing backup costs.
+4. **"Our contractor Priya Nair can't start before day 4 this week."** — Constrains the "bring in the contractor" option. On its own it disrupts nothing, so the chat says so and asks who is out. Type it **after #1** and the chat combines both (Dana out days 1–4, Priya not before day 4) to watch the **Verifier reject** an infeasible plan and the Planner revise.
 
 **New client work — a paid request lands**
 

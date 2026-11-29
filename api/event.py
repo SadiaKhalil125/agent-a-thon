@@ -16,25 +16,24 @@ from fastapi import APIRouter, Depends
 from api.errors import ApiError
 from api.security import require_passcode
 from api.state import build_state
-from datahub import event_twin
+from datahub import event_twin, typed_events
 from datahub.db import DatabaseMissingError
-from datahub.event_twin import ClientRequest, EventError, LeaveEvent, NoImpactError
+from datahub.event_twin import EventError, NoImpactError
+from datahub.typed_events import AnyEvent
 from twin.model import Twin
 from twin.seed import get_twin
 
 router = APIRouter()
-
-AnyEvent = LeaveEvent | ClientRequest
 
 
 def twin_for(preset_id: str, event: AnyEvent | None) -> Twin:
     """The company for a request: the seed, or the model built for the event."""
     if event is None:
         return get_twin()
-    if preset_id != event_twin.preset_id_for(event):
+    if preset_id != typed_events.preset_id_for(event):
         raise ApiError(400, "ValidationError", "Unknown presetId.")
     try:
-        return event_twin.build_twin(event)
+        return typed_events.build_twin(event)
     except NoImpactError as exc:
         raise ApiError(409, "NoImpact", str(exc)) from None
     except EventError as exc:
@@ -45,7 +44,7 @@ def twin_for(preset_id: str, event: AnyEvent | None) -> Twin:
 
 @router.post("/api/event/state", dependencies=[Depends(require_passcode)])
 def event_state(req: AnyEvent) -> dict[str, Any]:
-    preset_id = event_twin.preset_id_for(req)
+    preset_id = typed_events.preset_id_for(req)
     twin = twin_for(preset_id, req)
     return {
         "presetId": preset_id,
