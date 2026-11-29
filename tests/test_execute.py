@@ -212,7 +212,7 @@ def test_execute_outcome_and_reset_make_no_model_call_and_open_no_connection(
 def test_responses_carry_no_secret() -> None:
     blob = execute("plan-contractor").text + outcome("plan-contractor").text
     assert "sk-" not in blob and "api_key" not in blob.lower()
-
+-
 
 def test_end_to_end_run_then_approve_the_recommendation_then_verify() -> None:
     """Flow A through the API: stream a run, approve what it recommends, apply, verify."""
