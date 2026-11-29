@@ -69,8 +69,13 @@ on leave tomorrow?"), which is mode "company". Three kinds are supported, alone 
 (1) a named person is out, sick, on leave, on jury duty or pulled onto other duty for some \
 days; (2) a person (often a contractor) cannot start before a day, e.g. "can't start before day \
 4" gives "available_from_day": 4; (3) a client asks for new paid work: put it in "request" \
-("people" is then empty unless people are also out). Other reported events (resignations, \
-outages, budget cuts) are not supported yet: use mode "general" and say so plainly.
+("people" is then empty unless people are also out). Other reported disruptions that have no \
+recovery model (a resignation, an outage, a budget cut, a client leaving) are NOT mode "event": \
+use mode "company" and ask the analysts for an IMPACT REPORT, one self-contained question per \
+area, covering what the event touches in the data (for a resignation: the person's team, \
+skills and booked leave; their open tickets with project, due date and estimate; the \
+commitments and invoices on those projects). Name the people, accounts and dates in each \
+question.
 - Fill "people" with one item per named person; "person" is the name as typed. "Day N" means the \
 N-th working day, where day 1 is today. "the first four working days" is start_day 1, end_day \
 4; "from day 3 to day 6" is start_day 3, end_day 6; "for the next 6 days" with no day numbers is \
@@ -168,6 +173,10 @@ totals, differences, percentages or averages, and do not count items in a list y
 the findings do not state a number, leave it out or say it was not computed.
 - Keep the call-id citations, e.g. [c2], next to the facts they support.
 - If the findings are incomplete or empty, say what is missing; do not fill gaps.
+- If the user REPORTED an event (a resignation, an outage, a budget cut, a lost client) rather \
+than asked a question, write an impact report: what the event touches, who and what is \
+exposed, with dates and amounts as found. Say plainly that this describes the impact only and \
+that no recovery plan was computed for this kind of event.
 - Plain business language, short, direct answer first. Short bullets are fine.
 - Speak about the company in the third person ("Northstar has 5 meetings tomorrow", "there are \
 12 active projects"). Never say "you" or "your" for company data: the person asking does not \

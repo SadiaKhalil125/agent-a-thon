@@ -42,6 +42,28 @@ Type any of these straight into the chat (days are working days counted from tod
 - **"What's our exposure if Project A's acceptance slips?"**
 - **"How much recovery budget do we have, and what does the contractor cost?"**
 
+More questions about the same people and projects (answered from the company database, cited; they use the same names as the events above):
+
+- **"Which open tickets does Dana Reyes have, and when are they due?"**
+- **"What is Quinn Okafor assigned to, and on which projects?"**
+- **"Is Priya Nair available this week?"** (the data shows her approved leave dates)
+- **"Which projects are due this week, and who is working on them?"**
+- **"Who is on leave this week, and which active projects do they have open tickets on?"**
+- **"Which invoices belong to Project A: Payment Integration, and what is their status?"**
+- **"What does Orbit Retail have open with us: projects, commitments and invoices?"**
+- **"Which tickets does Marcus Lee have that are due in the next three days?"**
+
+**Reported events with no recovery plan — an impact report instead**
+
+Resignations, budget cuts, a client leaving and outages have no recovery model yet. Typing one does not start the recovery flow; the analysts look up what it touches in the data and the answer is a cited, read-only impact report that says no plan was computed:
+
+- **"Dana Reyes has resigned."** — her open tickets and projects, the commitments and invoices on them, her team and skills.
+- **"Orbit Retail is cancelling their contract."** — their projects, open invoices and receivables, and the people allocated to them.
+- **"Engineering's budget is cut by 20% next month."** — current budget and spend by month and any over-budget months (facts only, no advice).
+- **"The payment gateway has been down since this morning."** — the data has no uptime records, so expect "no data for that" plus the projects and customers that depend on payments.
+
+(These impact reports have not been run against the real model yet; treat the wording of the answers as unverified.)
+
 Suggested run order: lead with **#1** (clean, high-stakes), then **#8** (pushback/revision), and finish on a new-work event (**#5** or **#6**) so judges see both "something broke" and "a new opportunity" handled by the same twin.
 
 ## Stack
