@@ -1,10 +1,10 @@
-# Frontend guidelines — hackathon app
+# Frontend guidelines — CompanyTwin operations room
 
-**Product name and hero copy** live in `branding.py`, injected into `templates/index.html`. The repo folder name can stay `Agent-a-thon`; change user-facing strings only in `branding.py` when you have an idea.
+**Product name and hero copy** live in `branding.py`, injected into `templates/index.html` by `render_index()` in `app.py` (`{{PRODUCT_NAME}}`, `{{PAGE_TITLE}}`, …). Change user-facing strings in `branding.py`, not the template.
 
-Use this document for every UI change so the product stays **cohesive**, **human**, and **polished** — not generic “AI startup” chrome (no purple gradients, glow blobs, or sparkle motifs).
+Use this document for every UI change so the product stays **cohesive**, **human**, and **polished** — a calm operations tool, not generic "AI startup" chrome (no purple gradients, glow blobs, or sparkle motifs). The user-facing surface shows **agents doing work** — never tool names, endpoints, call IDs, HMAC signatures, budgets, or raw JSON. Any technical detail lives behind a "Technical details" disclosure or an agent/record dialog.
 
-Official typeface: **[Poppins](https://fonts.google.com/specimen/Poppins)** (Google Fonts).
+Official typeface: **Century Gothic**, with **[Poppins](https://fonts.google.com/specimen/Poppins)** (Google Fonts) as the web-safe fallback. Monospace labels use **JetBrains Mono**.
 
 ---
 
@@ -12,198 +12,138 @@ Official typeface: **[Poppins](https://fonts.google.com/specimen/Poppins)** (Goo
 
 | Principle | What it means |
 | --- | --- |
-| Editorial calm | Feels like a refined tool or magazine layout: paper tones, ink text, one warm accent. |
-| Restraint | One accent color, soft borders, light shadows only where depth is needed. |
-| Clarity | Obvious hierarchy, comfortable reading width, generous line height. |
-| Craft | Rounded corners in one radius family; buttons and inputs share the same height logic. |
+| Editorial calm | A refined, warm operations room: deep charcoal base, ink text, one copper accent. |
+| Restraint | One accent color, soft borders, depth only where it helps (card elevation, a subtle sheen). |
+| Clarity | Obvious hierarchy, comfortable reading width, generous line height; state shown by color + label. |
+| Craft | One radius family; buttons, inputs, and chips share height logic; a restrained gloss on primary actions. |
+| Agents, not plumbing | Specialists are the subject. Hide function calls, raw payloads, and infrastructure. |
+
+---
+
+## Files
+
+The operations room is a single-page app served at `/`. All of it lives under `static/ops/`.
+
+| File | Responsibility |
+| --- | --- |
+| `static/ops/room.css` | **Single source of truth** for tokens, layout, and every component. Loads the webfonts via `@import`. |
+| `static/ops/room.js` | The SPA: hash-routed views, SSE streaming, all behavior (IIFE). |
+| `static/ops/council.js` | 3D **agent council** (WebGL via three.js) — avatars that work and talk. |
+| `static/ops/signalflow.js` | 3D **signal flow** scene on the Live signals page. |
+| `static/ops/council.css` | Overlay chrome for the 3D scenes (labels, speech bubbles, mount frames). |
+| `templates/index.html` | App shell (rail, topbar, `#main`); loads three.js (CDN) → `council.js` → `signalflow.js` → `room.js`. |
+| `branding.py` | Product copy injected into the template. |
+| `app.py` | `render_index()` + mounts `/static`. |
+
+> `static/css/main.css` and `static/js/{chat,theme}.js` belong to the legacy `/dev` console, **not** the product UI. Don't edit them for operations-room work.
+
+**Views** (rail nav, hash-routed in `room.js`): Operations room (`#room`), Live signals (`#signals`), Company records (`#data`), Connected systems (`#integrations`).
 
 ---
 
 ## Color tokens
 
-Always use CSS variables from `static/css/main.css`. Do not hard-code new hex values in HTML or one-off inline styles.
+Always use the CSS variables defined on `:root` in `room.css`. Never hard-code hex in HTML or inline styles — the 3D scenes read these same variables, so a token change restyles the whole app (2D and 3D) in both themes.
 
-| Token | Hex | Use |
-| --- | --- | --- |
-| `--color-bg` | `#F5F1EB` | Page background (warm linen) |
-| `--color-surface` | `#FFFFFF` | Cards, inputs on white |
-| `--color-surface-muted` | `#FAF8F5` | Reply panel, secondary surfaces |
-| `--color-border` | `#E2DDD4` | Dividers, input borders |
-| `--color-border-strong` | `#C9C2B8` | Focus rings, emphasized borders |
-| `--color-ink` | `#1A1918` | Headings, primary text |
-| `--color-ink-muted` | `#5E5A55` | Labels, hints, metadata |
-| `--color-ink-faint` | `#8A8580` | Placeholders, disabled text |
-| `--color-accent` | `#8B5E3C` | Primary actions, links, key emphasis (cognac) |
-| `--color-accent-hover` | `#734C31` | Button hover |
-| `--color-accent-soft` | `#F0E6DC` | Soft highlight backgrounds |
-| `--color-success` | `#4A5D4E` | Success states |
-| `--color-error` | `#8B4049` | Errors (dusty rose, not neon red) |
+Current palette is **Copper+** (warm, higher-contrast). Dark is the default.
+
+| Token | Dark | Light | Use |
+| --- | --- | --- | --- |
+| `--bg` | `#111210` | `#f3eee3` | Page background |
+| `--rail` | `#181913` | `#eae3d5` | Sidebar |
+| `--surface` | `#1c1e18` | `#fffefa` | Cards / panels |
+| `--surface2` | `#26291f` | `#ece5d6` | Raised chips, avatars, inset surfaces |
+| `--line` | `#3c4034` | `#d8cfbe` | Default hairline border |
+| `--line2` | `#545847` | `#c0b6a3` | Emphasized border / hover |
+| `--ink` | `#f6f4ec` | `#201f17` | Primary text |
+| `--mute` | `#b6b6a7` | `#5e5d51` | Secondary text, labels |
+| `--soft` | `#8a8c7e` | `#86857a` | Hints, idle state |
+| `--accent` | `#e8b36a` | `#9a6a2e` | Primary actions, links, "working" state (copper/gold) |
+| `--accent2` | `#cf9654` | `#b5823f` | Button hover / gradient stop |
+| `--accent-ink` | `#1a1710` | `#fffdf7` | Text on accent fills |
+| `--green` | `#8ccf8f` | `#3f6a48` | Done / success |
+| `--red` | `#e98d84` | `#9e4a46` | Error / "pushing back" |
+| `--amber` | `#e6b86a` | `#8a5d1e` | "Revised" |
+| `--grid` | `#2a2d23` | `#e5ded0` | Dotted grid / 3D floor |
+| `--shadow` | `0 12px 36px #0005` | lighter | Card elevation |
+| `--radius` | `10px` | — | Corner radius family |
+
+Agent/pipeline state colors are consistent everywhere (2D nodes, 3D avatars, chips): **accent = working**, **green = done**, **red = pushing back/error**, **amber = revised**, **soft = ready**.
 
 **Do not use:** violet/indigo gradients, cyan-on-black, glassmorphism blur stacks, or multicolor gradients.
 
-### Dark theme
+### Theme
 
-Dark mode uses the same tokens, overridden on `html[data-theme="dark"]` in `main.css` (warm charcoal + light cognac accent, not blue-black).
-
-| Token | Hex (dark) | Notes |
-| --- | --- | --- |
-| `--color-bg` | `#141312` | Page |
-| `--color-surface` | `#22201E` | Cards |
-| `--color-ink` | `#F2EFE9` | Primary text |
-| `--color-accent` | `#C49A6C` | Slightly lighter cognac for contrast |
-
-- **Toggle:** `.theme-toggle` in the header — **inline SVG** sun/moon (not Unicode); state in `localStorage` key `agent-a-thon-theme`.
-- **Default:** If nothing stored, follow `prefers-color-scheme`.
-- **Boot:** Inline `static/js/theme.js` in `<head>` (before paint) to avoid flash of wrong theme.
-- New colors for dark → add to **both** `[data-theme="light"]` and `[data-theme="dark"]` blocks in CSS.
+- Dark is the default (`<html data-theme="dark">` in the template). Light is `html[data-theme=light]` in `room.css`.
+- Toggle: the `#theme` button in the rail. State persists in `localStorage` key **`companytwin-room-theme`** (`"light"` / `"dark"`).
+- `setTheme()` also calls `Council.refreshTheme()` and `SignalFlow.refreshTheme()` so the 3D scenes re-read the tokens.
+- New colors → add to **both** the `:root` (dark) block and the `html[data-theme=light]` block.
 
 ---
 
-## Typography (Poppins)
+## Typography
 
-Load weights **400**, **500**, **600** only.
+Loaded via `@import` at the top of `room.css`: Poppins (fallback) + JetBrains Mono. Century Gothic is a system font (no webfont) and is used where installed.
 
-| Role | Weight | Size (desktop) | Line height | Letter-spacing |
-| --- | --- | --- | --- | --- |
-| Display / `h1` | 600 | `2rem` (32px) | 1.2 | `-0.02em` |
-| Section title / `h2` | 600 | `1.25rem` (20px) | 1.3 | `-0.01em` |
-| Body | 400 | `1rem` (16px) | 1.65 | `0` |
-| UI label | 500 | `0.8125rem` (13px) | 1.4 | `0.04em` (uppercase optional) |
-| Small / caption | 400 | `0.875rem` (14px) | 1.5 | `0` |
+- `--font` → `'Century Gothic', 'Poppins', 'Segoe UI', Arial, sans-serif` — all UI text and headings.
+- `--mono` → `'JetBrains Mono', 'SFMono-Regular', Consolas, monospace` — kickers, labels, metadata, numeric tables (`.mono`, `.label`).
 
-- Maximum reading width for long text: **`42rem` (~672px)** inside the main column.
-- Use **sentence case** for buttons (`Send message`, not `SEND MESSAGE`), except tiny nav labels if needed.
+| Role | Weight | Size | Notes |
+| --- | --- | --- | --- |
+| Display / `h1` | 500 | `36px`, `-1.6px` tracking | Page hero |
+| Section title / `h2` | 500 | `19px` | Panel headers |
+| Body | 400 | `13px`, 1.5 | Default |
+| UI label / kicker | — | `10–11px` mono | `--mute` / `--soft` |
 
----
-
-## Spacing scale
-
-Use multiples of **4px**. Prefer these steps:
-
-`4, 8, 12, 16, 24, 32, 48, 64`
-
-| Context | Spacing |
-| --- | --- |
-| Card padding | `24px` mobile, `32px` desktop |
-| Gap between form fields | `16px` |
-| Section gap below header | `32px` |
-| Page top/bottom padding | `48px` min |
+Use **sentence case** everywhere (buttons, headings, nav). Load weights 400/500/600 only.
 
 ---
 
-## Radius & elevation
+## 3D scenes (three.js)
 
-| Token | Value | Use |
-| --- | --- | --- |
-| `--radius-sm` | `8px` | Chips, small controls |
-| `--radius-md` | `12px` | Buttons, inputs |
-| `--radius-lg` | `16px` | Main card |
-| `--shadow-card` | `0 1px 2px rgba(26, 25, 24, 0.04), 0 8px 24px rgba(26, 25, 24, 0.06)` | Primary card only |
+Two persistent WebGL scenes, driven imperatively from live SSE events so they survive `room.js` re-renders:
 
-Avoid large drop shadows and colored shadows.
+- **Agent council** (`council.js`, `window.Council`) — avatar characters in a ring around the company core; used in the Operations room for both Q&A (hub flow: Dispatch → specialists → Synthesis) and recovery (chain flow: Impact → Resource → Finance → Planner → Verifier, with the Verifier→Planner pushback). Glowing packets show handoffs; distilled speech bubbles show each agent's line (full reasoning via clicking the agent).
+- **Signal flow** (`signalflow.js`, `window.SignalFlow`) — external system → security gate → company twin on the Live signals page; reacts to verify (green pass) / tamper (red block).
 
----
-
-## Layout
-
-```
-┌─────────────────────────────────────────────┐
-│  Agent-a-thon (wordmark)     theme · year   │  ← site-header, max-width 72rem
-├─────────────────────────────────────────────┤
-│              hero strip (optional)           │
-│  ┌─────────────────────────────────────┐    │
-│  │  card: prompt + actions              │    │  ← .shell max-width 40rem
-│  │  reply panel                         │    │
-│  └─────────────────────────────────────┘    │
-│              site-footer                     │
-└─────────────────────────────────────────────┘
-```
-
-- Outer wrapper: `.page` on `<body>` — **flex column**, `min-height: 100dvh`
-- Main content: `.main` with `flex: 1 1 auto` so `.site-footer` sits at the **bottom of the viewport** on short pages
-- Center column: `.shell` (`max-width: 40rem`, horizontal auto margin)
-- Site chrome: `.site-header`, `.site-footer` (`flex-shrink: 0`)
-
-When adding pages, reuse `.page`, `.site-header`, `.shell`, and `.card`.
+Rules:
+- Both read theme tokens via `getComputedStyle` — never hard-code colors; expose a `refreshTheme()` and call it from `setTheme()`.
+- Both must **no-op to a 2D fallback** when WebGL is unavailable or `prefers-reduced-motion` is set (`available` flag); `room.js` then renders the 2D constellation / pipeline instead.
+- Keep avatars and faces identical to the 2D `avatar()` SVGs so the two modes match.
 
 ---
 
-## Components
+## Spacing, radius, motion
 
-### Primary button (`.btn.btn--primary`)
-
-- Background `--color-accent`, text white, weight 500
-- Padding: `12px 20px`, min-height `44px` (touch target)
-- Hover: `--color-accent-hover`; disabled: opacity `0.55`, no hover jump
-- Loading: change label to `Thinking…` (unicode ellipsis) and disable
-
-### Text input / textarea (`.field`)
-
-- Full width, border `1px solid var(--color-border)`
-- Focus: `border-color: var(--color-border-strong)` + `box-shadow: 0 0 0 3px var(--color-accent-soft)`
-- Textarea min-height: `120px`, resize vertical only
-
-### Reply panel (`.reply`)
-
-- Background `--color-surface-muted`, border `1px solid var(--color-border)`
-- Class `.reply.is-error` for error copy (`--color-error`)
-- Preserve line breaks: `white-space: pre-wrap`
-
-### Wordmark (`.brand`)
-
-- Text only: `.brand__title` + optional `.brand__tagline` (no empty logo box or stock icons)
-- Title: Poppins 600, `--color-ink`
-
----
-
-## Motion
-
-- Transitions: `150–200ms` on `color`, `background`, `border-color`, `box-shadow`
-- No infinite animations except subtle optional loading dots (if added later)
-- Respect `prefers-reduced-motion: reduce` (already in `main.css`)
+- Spacing: multiples of **4px** (`4, 8, 12, 16, 24, 32`).
+- Radius: one family via `--radius` (`10px`); cards/avatars may use `12–16px`.
+- Depth: card elevation via `--shadow`; a **subtle** sheen on primary buttons, avatars, and marks (restrained gradients — never neon).
+- Transitions: `150–200ms` on `color`, `background`, `border-color`, `box-shadow`, `opacity`. Respect `prefers-reduced-motion: reduce` (global rule in `room.css` disables animation/transition).
 
 ---
 
 ## Accessibility
 
-- Text contrast: body on background ≥ **4.5:1**; large text ≥ **3:1**
-- Visible focus styles on all interactive elements (never `outline: none` without replacement)
-- Associate `<label>` with inputs via `for` / `id`
-- `aria-busy="true"` on the form or button while a request is in flight (see `chat.js`)
-
----
-
-## File map
-
-| File | Responsibility |
-| --- | --- |
-| `static/css/main.css` | Tokens, layout, components — **single source of truth** |
-| `static/js/chat.js` | Homepage chat behavior |
-| `static/js/theme.js` | Light/dark theme + `localStorage` |
-| `templates/index.html` | Homepage markup — structure only, styles in CSS |
-| `app.py` | Serves template + mounts `/static` |
-
-**Workflow for new UI:**
-
-1. Add tokens or component rules to `main.css` (or extend this doc first if new pattern).
-2. Use existing BEM-ish classes: `.card`, `.btn`, `.field`, `.reply`.
-3. New page → new template under `templates/`, link `main.css`, reuse header/footer blocks from `index.html`.
-4. No inline `style=""` except rare prototypes (remove before merge).
+- Body text ≥ **4.5:1**, large text ≥ **3:1** in both themes.
+- Visible focus styles on all interactive elements (never `outline: none` without a replacement).
+- Associate `<label>`/`aria-label` with inputs; `role="log"`/`aria-live` on the activity feed.
+- The 3D scenes are decorative progress views — the same information is always available in the text activity feed and dialogs.
 
 ---
 
 ## Copy tone
 
-- Short, confident, human sentences.
-- Avoid: “Powered by AI”, “Unlock insights”, “Supercharge”, rocket/sparkle emoji.
-- Prefer: plain verbs (`Send`, `Try again`, `Your answer`).
+- Short, confident, human sentences; sentence case.
+- Avoid: "Powered by AI", "Unlock insights", "Supercharge", rocket/sparkle emoji, and exposing function/tool names.
+- Prefer plain verbs (`Send`, `Approve plan`, `Try again`) and agent-centric phrasing (`Looking into it…`, `Pushing back`).
 
 ---
 
 ## Pre-ship checklist
 
-- [ ] Poppins loaded; no fallback-only body text in production
-- [ ] Only palette tokens from this doc
-- [ ] Focus states visible on tab navigation
-- [ ] Works at 375px and 1280px width
-- [ ] Light and dark themes readable; theme toggle works and persists
+- [ ] Only token variables from `room.css` — no hard-coded hex (2D or 3D).
+- [ ] Webfonts load; Century Gothic → Poppins fallback renders cleanly.
+- [ ] Light and dark both readable; toggle works and persists (`companytwin-room-theme`).
+- [ ] 3D scenes track the theme and fall back to 2D under reduced motion / no WebGL.
+- [ ] No backend internals visible (tool names, endpoints, raw JSON, budgets).
+- [ ] Focus states visible; works at 375px and 1280px width.

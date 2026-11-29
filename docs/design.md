@@ -7,7 +7,7 @@ Owner: Participant
 Last updated: 2026-11-27
 Based on: docs/PRD.md v0.1 (Approved), docs/architecture.md v0.1 (Approved)
 
-> UI is in scope (FR-UI-001…003). This document extends the existing shell (Poppins type, `data-theme` light/dark, card/button/field primitives in `static/css/main.css`) rather than inventing a new system.
+> UI is in scope (FR-UI-001…003). The product UI is the operations room in `static/ops/` (`room.css`/`room.js`): Century Gothic type (Poppins fallback), `data-theme` light/dark, and the card/button/field primitives defined in `room.css`. See `FRONTEND.md` for the current token and component reference.
 
 ---
 
@@ -89,11 +89,12 @@ Extends the existing palette; values below are the authoritative set. Light is d
 
 Muted left-border + icon tint per role, drawn from an `--info`→teal→violet range: Observer, Impact, HR, Finance, Sales, Planner, Verifier, Execution. Role color is decorative; it never overrides a status color.
 
-### Typography — Poppins (already loaded)
+### Typography — Century Gothic, Poppins fallback (JetBrains Mono for labels)
 
 | Token | Value | Use |
 |---|---|---|
-| `--font` | Poppins, system-ui fallback | All text |
+| `--font` | Century Gothic → Poppins fallback | All text |
+| `--mono` | JetBrains Mono → system mono | Kickers, labels, numeric tables |
 | `--fs-display` | 28/36 600 | Hero / section H1 |
 | `--fs-h2` | 20/28 600 | Section titles |
 | `--fs-h3` | 16/22 600 | Card titles, role names |
