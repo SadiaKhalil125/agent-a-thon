@@ -15,6 +15,35 @@ All company data is fabricated. No real client, customer or SSI data is used any
 
 A deterministic solver (`twin/solver.py`) computes **every number**: what an event affects, who is free, what each plan costs, and whether a plan breaks anything. LangGraph agents only **explain and recommend** through one LLM gateway. The Verifier's accept/reject decision comes from the solver, and nothing runs without a human approval. Details: [docs/architecture.md](./docs/architecture.md).
 
+## Demo events to try
+
+Type any of these straight into the chat. Each is grounded in the Northstar seed data (people: **Dana Reyes**, **Marcus Lee**, **Quinn Okafor**, **Priya Nair**; projects: **Project A → Orbit Retail**, **Project B → Harbor Logistics**; deadlines: M-A day 6 / M-B day 4; money: INV-1 $8,000, recovery budget $2,000, contractor $1,500) and stresses a **different** dependency path.
+
+**Absences — someone becomes unavailable**
+
+1. **"Dana Reyes just called in sick for the first four working days."** — The senior dev's payment-gateway integration slips; Project A acceptance (day 6), the Orbit Retail go-live, and the **$8,000** invoice are at risk. The core scenario.
+2. **"Quinn Okafor is on jury duty from day 3 to day 6."** — Quinn is the only QA engineer, so acceptance testing can't run even though dev work is fine — the milestone and $8,000 invoice are still exposed. A single-point-of-failure the dev scenarios don't show.
+3. **"Marcus Lee is pulled onto an urgent on-call rotation for days 2 to 4."** — Shifts the story to **Harbor Logistics**: the billing hotfix (due day 4) is at risk, and the usual backup for Dana is gone too.
+4. **"Our contractor Priya Nair can't start before day 4 this week."** — Constrains the "bring in the contractor" option. Pair with #1 to watch the **Verifier reject** an infeasible plan and the Planner revise.
+
+**New client work — a paid request lands**
+
+5. **"Harbor Logistics wants a rush data-migration script — about 3 days of work, delivered by day 7, worth $4,500."** — New revenue competing for the same two developers; a staffing-vs-cost trade-off for a different customer.
+6. **"Orbit Retail asked us to add fraud screening to the payment integration — roughly 4 days, due day 9, they'll pay $7,000."** — A second Orbit upsell stacked on Project A: take the money without breaking the day-6 commitment?
+7. **"A new client, Vertex Foods, needs a 2-day API connector by day 5 for $3,000."** — A brand-new account and project; shows the twin absorbing net-new work and finding who's free.
+
+**The hard one — agents checking each other**
+
+8. **"Dana Reyes is out days 1 to 5 and Priya the contractor can only start on day 3."** — Two constraints at once; not every commitment can be met, so the Verifier pushes back, the Planner revises, and you see the full investigate → plan → approve loop.
+
+**Questions for the Ask side (no recovery, answered from the data)**
+
+- **"Which customers are relying on work due this week?"**
+- **"What's our exposure if Project A's acceptance slips?"**
+- **"How much recovery budget do we have, and what does the contractor cost?"**
+
+Suggested run order: lead with **#1** (clean, high-stakes), then **#8** (pushback/revision), and finish on a new-work event (**#5** or **#6**) so judges see both "something broke" and "a new opportunity" handled by the same twin.
+
 ## Stack
 
 Python 3.11+ · FastAPI · LangGraph · LangChain `ChatOpenAI` → LiteLLM-style gateway (server-side only) · vanilla HTML/JS UI (SSE) · SQLite (read-only company data) · Vercel Hobby.

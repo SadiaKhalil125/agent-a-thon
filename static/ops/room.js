@@ -336,13 +336,39 @@
     attachAgents();paintStats(r);attachPlanActions();if(r.trace.length)$("trace-scroll").scrollTop=$("trace-scroll").scrollHeight;
   }
   function plansHTML(r){
-    if(!r.plans.length)return '<section class="surface plans">'+head("Recovery options","Awaiting analysis")+'<div class="empty">Options appear when the planner returns. Each is checked against the independent scheduling solver before approval.</div></section>';
-    const selected=r.plans.find(p=>p.id===r.selected)||r.plans.find(p=>p.id===r.recommended)||r.plans[0];
-    return '<section class="surface plans">'+head("Recovery options",r.verified?"Feasibility check complete":"Analysis in progress")+r.plans.map(p=>{
+    if(!r.plans.length)return '<section class="surface plans-cta idle">'+head("Recovery options","Awaiting analysis")+'<div class="empty">Options appear once the team finishes. Each is checked against the independent scheduling solver before you approve.</div></section>';
+    const n=r.plans.length, rec=r.plans.find(p=>p.id===r.recommended)||r.plans.find(p=>p.status!=="rejected")||r.plans[0];
+    const done=r.outcome?('<span class="cta-flag '+(r.outcome.match?"ok":"bad")+'">'+icon(r.outcome.match?"check":"shield")+(r.outcome.match?" Approved · outcome verified":" Approved · outcome mismatch")+'</span>'):"";
+    return '<section class="surface plans-cta'+(r.verified&&!r.outcome?" ready":"")+'"><div class="cta-left"><div class="cta-kicker mono">'+(r.verified?"Recovery options ready":"Analysing options…")+'</div><strong>'+esc(n)+' option'+(n>1?"s":"")+(rec?' · recommended: '+esc(rec.name):"")+'</strong><p>'+(r.verified?"The team checked each one against the scheduling solver. Open to compare and approve.":"The team is still checking feasibility.")+'</p></div><div class="cta-right">'+done+'<button class="btn cta-btn" id="see-options">'+icon("layers")+' See '+esc(n)+' option'+(n>1?"s":"")+'</button></div></section>';
+  }
+  function optionsHTML(r){
+    if(!r.plans.length)return '<div class="empty">No options yet.</div>';
+    const cards=r.plans.map(p=>{
       const met=p.deadlines?.filter(x=>x.met).length||0,total=p.deadlines?.length||0;
-      return '<div class="plan-row '+(p.id===selected.id?"selected ":"")+(p.status==="rejected"?"rejected":"")+'"><div class="plan-name"><strong>'+esc(p.name)+'</strong><small>'+esc(p.status)+(p.budgetFit?" · within budget":" · over budget")+(p.id===r.recommended?" · Agent recommendation":"")+'</small></div><div class="plan-stat">'+money(p.incrementalCost)+'<small>Incremental cost</small></div><div class="plan-stat">'+met+'/'+total+'<small>Deadlines met</small></div><div class="plan-stat '+(p.invoiceEligible?"green":"")+'">'+(p.invoiceEligible?"Eligible":"At risk")+'<small>Invoice</small></div><button class="ghost" data-plan="'+esc(p.id)+'">'+(p.id===selected.id?"Selected":"Inspect")+'</button></div>';
-    }).join("")+'</section><div class="plan-detail"><section class="surface">'+head("Day-by-day schedule",esc(selected.name))+gantt(selected,r)+'</section><section class="surface decision"><div class="label">Approval decision</div><h2>'+esc(selected.name)+'</h2><p>'+esc(selected.summary)+'</p>'+ (selected.violatedConstraints?.length?'<ul>'+selected.violatedConstraints.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul>':notice("No violated constraints reported.","success"))+'<p>'+statusText(selected.status==="rejected"?"Not safe — can’t approve":selected.status==="proposed"?"Still checking":"Checked and safe",selected.status==="rejected"?"red":"green")+'</p><button class="btn" id="approve" '+(!r.verified||selected.status==="rejected"||selected.status==="proposed"||r.busy||r.approving?"disabled":"")+'>'+icon("check")+' '+(r.approving?"Applying…":"Approve this plan")+'</button><p class="small">This only updates the practice company — nothing real is changed.</p></section></div>'+
-      (r.outcome?'<section class="surface verify-box"><h2 class="'+(r.outcome.match?"green":"red")+'">'+(r.outcome.match?"Done — the result matches the plan":"Heads up — the result didn’t match")+'</h2><p class="muted">The team re-checked the outcome on its own to be sure.</p></section>':"");
+      const isRec=p.id===r.recommended, rej=p.status==="rejected", proposed=p.status==="proposed";
+      const can=r.verified&&!rej&&!proposed&&!r.busy&&!r.approving&&!r.outcome;
+      const badge=isRec?'<span class="opt-badge rec">Recommended</span>':rej?'<span class="opt-badge bad">Not safe</span>':p.status==="revised"?'<span class="opt-badge amb">Revised</span>':"";
+      return '<article class="opt-card'+(isRec?" rec":"")+(rej?" rej":"")+'"><div class="opt-head"><strong>'+esc(p.name)+'</strong>'+badge+'</div>'+(p.summary?'<p class="opt-summary">'+esc(p.summary)+'</p>':"")+
+        '<div class="opt-stats"><div><b>'+money(p.incrementalCost)+'</b><small>Added cost</small></div><div><b>'+met+'/'+total+'</b><small>Deadlines met</small></div><div class="'+(p.invoiceEligible?"green":"red")+'"><b>'+(p.invoiceEligible?"Eligible":"At risk")+'</b><small>Invoice</small></div><div><b>'+(p.budgetFit?"Within":"Over")+'</b><small>Budget</small></div></div>'+
+        (rej&&p.violatedConstraints?.length?'<ul class="opt-warn">'+p.violatedConstraints.map(c=>'<li>'+esc(c)+'</li>').join("")+'</ul>':"")+
+        '<div class="opt-foot"><span class="status-text '+(rej?"red":"green")+'">'+(rej?"Can’t approve":proposed?"Still checking":"Checked and safe")+'</span><div class="opt-actions"><button class="ghost" data-day="'+esc(p.id)+'">Day-by-day</button><button class="btn" data-approve="'+esc(p.id)+'" '+(can?"":"disabled")+'>'+icon("check")+' Approve</button></div></div><div class="opt-gantt hidden" id="day-'+esc(p.id)+'"></div></article>';
+    }).join("");
+    return '<div class="opt-grid">'+cards+'</div>'+(r.outcome?'<div class="notice '+(r.outcome.match?"success":"error")+'" style="margin-top:14px"><strong>'+(r.outcome.match?"Approved — the result matches the plan":"Approved — the result didn’t match")+'</strong><br>The team re-checked the applied schedule on its own.</div>':'<p class="opt-note small">This only updates the practice company — nothing real is changed.</p>');
+  }
+  function openOptions(){
+    const d=$("opts-dialog");if(!d)return;
+    $("opts-content").innerHTML=optionsHTML(state.recovery);
+    $("opts-close").onclick=()=>d.close();
+    bindOptionActions();
+    if(!d.open)d.showModal();
+  }
+  function bindOptionActions(){
+    document.querySelectorAll("[data-approve]").forEach(b=>b.onclick=()=>{state.recovery.selected=b.dataset.approve;approveFromModal();});
+    document.querySelectorAll("[data-day]").forEach(b=>b.onclick=()=>{const id=b.dataset.day,el=$("day-"+id);if(!el)return;const nowHidden=el.classList.toggle("hidden");if(!nowHidden){if(!el.innerHTML)el.innerHTML=gantt(state.recovery.plans.find(p=>p.id===id),state.recovery);b.textContent="Hide schedule";}else b.textContent="Day-by-day";});
+  }
+  async function approveFromModal(){
+    await approvePlan();
+    if($("opts-dialog")?.open){$("opts-content").innerHTML=optionsHTML(state.recovery);bindOptionActions();}
   }
   function gantt(plan,r){
     const segs=plan.schedule||[],days=Math.max(6,Math.min(r.model?.horizonDays||30,Math.max(1,...segs.map(s=>s.endDay),...plan.deadlines.map(x=>x.dueDay))+1));
@@ -350,7 +376,7 @@
     for(const s of segs){const demand=r.model?.presets?.find(x=>x.id===r.presetId)?.event?.demand;const t=r.model?.tasks?.find(x=>x.id===s.taskId)||(demand?.taskId===s.taskId?{name:demand.taskName}:null), person=r.model?.people?.find(x=>x.id===s.personId);html+='<div class="gantt-row"><div>'+esc(t?.name||s.taskId)+'<small>'+esc(person?.name||s.personId)+'</small></div><div class="gantt-days" style="--days:'+days+'"><span style="grid-column:'+s.startDay+'/'+(s.endDay+1)+'" title="'+esc("Day "+s.startDay+"–"+s.endDay)+'">'+s.startDay+'–'+s.endDay+'</span></div></div>';}
     return html+'</div>';
   }
-  function attachPlanActions(){document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{state.recovery.selected=b.dataset.plan;updatePlans();});if($("approve"))$("approve").onclick=approvePlan;}
+  function attachPlanActions(){const so=$("see-options");if(so)so.onclick=openOptions;}
   function updatePlans(){if(state.page!=="room"||!$("plans"))return;$("plans").innerHTML=plansHTML(state.recovery);attachPlanActions();}
   function handleRecovery(type,d){
     const r=state.recovery;
@@ -358,7 +384,7 @@
     else if(type==="node_started"){r.nodes[d.node]={status:"active",role:d.role};addTrace(r,{node:d.node,title:d.role,text:"Looking into it"});}
     else if(type==="budget")r.budget=d;
     else if(type==="node_completed"){r.nodes[d.node]={status:d.status==="rejected"?"rejected":d.status==="revised"?"revised":"complete",role:d.role};if(d.budget)r.budget=d.budget;addTrace(r,{node:d.node,title:d.role+(d.status==="rejected"?" · pushing back":d.status==="revised"?" · revised the plan":""),text:d.output,kind:d.status==="rejected"?"error":"finding",facts:d.derivedFacts});if(d.plans){r.plans=d.plans;r.recommended=d.recommendedPlanId;r.selected=r.recommended;updatePlans();}}
-    else if(type==="done"){r.plans=d.plans||[];r.recommended=d.recommendedPlanId;r.selected=r.recommended||r.plans[0]?.id;r.verified=true;r.budget=d.budget;addTrace(r,{node:"verifier",title:"Options are ready for your review",text:"The team checked each option. Ones that aren't safe can't be approved.",kind:"answer"});updatePlans();}
+    else if(type==="done"){r.plans=d.plans||[];r.recommended=d.recommendedPlanId;r.selected=r.recommended||r.plans[0]?.id;r.verified=true;r.budget=d.budget;addTrace(r,{node:"verifier",title:"Options are ready for your review",text:"The team checked each option. Ones that aren't safe can't be approved.",kind:"answer"});updatePlans();if(state.page==="room")setTimeout(()=>$("see-options")?.scrollIntoView({behavior:"smooth",block:"center"}),120);}
     else if(type==="failed"){r.nodes[d.node]={status:"failed"};r.verified=false;addTrace(r,{node:d.node,title:"The run stopped early",text:d.message,kind:"error"});}
     if(window.Council&&state.page==="room"&&state.room.mode==="recovery")window.Council.feed(type,d);
     if(state.page==="room")paintStats(r);
