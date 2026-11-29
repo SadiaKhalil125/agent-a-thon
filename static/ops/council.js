@@ -42,9 +42,30 @@
   function statusToState(s) {
     return ({ idle: "ready", active: "active", tool: "active", complete: "done", rejected: "reject", revised: "revise", failed: "fail" })[s] || "ready";
   }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  // Escape first, then allow only bold / italic / code, so model text can never inject markup.
+  function rich(s) {
+    return esc(s)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g, "$1<em>$2</em>")
+      .replace(/\*\*|`/g, "");
+  }
+  // Drop block-level markdown (headings, bullets, tables, citation tags) and flatten to one line.
+  function plain(text) {
+    return String(text || "").replace(/\r/g, "")
+      .replace(/^\s*#{1,6}\s+/gm, "")
+      .replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/gm, "")
+      .replace(/^\s*\|?\s*:?-{2,}[-|:\s]*$/gm, "")
+      .replace(/\|/g, " ")
+      .replace(/\[c\d+\]/g, "")
+      .replace(/\s*\n\s*/g, " ").replace(/\s{2,}/g, " ").trim();
+  }
   function distill(text) {
     if (!text) return "";
-    var s = String(text).trim(), m = s.match(/^[\s\S]*?[.!?](\s|$)/);
+    var s = plain(text), m = s.match(/^[\s\S]*?[.!?](\s|$)/);
     var t = m ? m[0].trim() : s;
     if (t.length > 120) t = t.slice(0, 117).replace(/\s+\S*$/, "") + "…";
     return t;
@@ -192,9 +213,9 @@
     if (bubbleEl) bubbleEl.remove();
     bubbleEl = document.createElement("div"); bubbleEl.className = "council-bubble" + (cls ? " " + cls : "");
     var f = (facts && facts.length) ? '<div class="cb-facts">' + facts.map(function (x) {
-      var label = typeof x === "string" ? x : (x.value != null ? x.value : x.label); return '<span class="cb-fact">' + label + '</span>';
+      var label = typeof x === "string" ? x : (x.value != null ? x.value : x.label); return '<span class="cb-fact">' + esc(label) + '</span>';
     }).join("") + '</div>' : "";
-    bubbleEl.innerHTML = (who ? '<div class="cb-who">' + who + '</div>' : "") + text + f;
+    bubbleEl.innerHTML = (who ? '<div class="cb-who">' + esc(who) + '</div>' : "") + text + f;
     overlay.appendChild(bubbleEl); bubbleNode = i;
     requestAnimationFrame(function () { if (bubbleEl) bubbleEl.classList.add("show"); });
   }
@@ -268,7 +289,7 @@
       var n2 = nodes[IDX[d.node]]; if (!n2) return;
       var st = d.status === "rejected" ? "reject" : d.status === "revised" ? "revise" : "done";
       setState(n2, st, st === "done" ? .5 : 1);
-      showBubble(d.node, d.role || "", distill(d.output) || "—", d.derivedFacts, st);
+      showBubble(d.node, d.role || "", rich(distill(d.output)) || "—", d.derivedFacts, st);
       if (cfg.flow === "hub") {
         if (st === "done" && cfg.sink && d.node !== cfg.sink && d.node !== cfg.hub && nodes[IDX[cfg.sink]]) firePacket(n2.pos, nodes[IDX[cfg.sink]].pos, hex("--accent"), 2.4);
       } else {

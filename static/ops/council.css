@@ -40,3 +40,6 @@
 
 /* group heading action buttons so they don't scatter under justify-between */
 .heading-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.council-bubble strong{font-weight:600}
+.council-bubble em{font-style:italic}
+.council-bubble code{font:10.5px var(--mono);background:var(--surface2);border:1px solid var(--line);border-radius:4px;padding:0 3px}

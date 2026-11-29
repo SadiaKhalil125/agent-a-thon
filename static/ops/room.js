@@ -160,9 +160,47 @@
     });
     if($("network-count"))$("network-count").textContent=Object.values(obj.nodes).filter(n=>["active","tool"].includes(n.status)).length+" working";
   }
+  function md(src){
+    const inline=s=>esc(s)
+      .replace(/`([^`]+)`/g,"<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
+      .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\*)/g,"$1<em>$2</em>")
+      .replace(/\[c(\d+)\]/g,'<sup class="cite">c$1</sup>');
+    const cells=l=>l.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim());
+    const lines=String(src??"").replace(/\r/g,"").split("\n"),out=[];
+    let para=[],list=null;
+    const flushPara=()=>{if(para.length){out.push("<p>"+para.map(inline).join("<br>")+"</p>");para=[];}};
+    const flushList=()=>{if(list){out.push("<"+list.tag+">"+list.items.map(i=>"<li>"+inline(i)+"</li>").join("")+"</"+list.tag+">");list=null;}};
+    for(let i=0;i<lines.length;i++){
+      const line=lines[i];let m;
+      if(!line.trim()){flushPara();flushList();continue;}
+      if(/^\s*(-{3,}|\*{3,})\s*$/.test(line)){flushPara();flushList();out.push("<hr>");continue;}
+      if(m=line.match(/^\s*#{1,4}\s+(.*)$/)){flushPara();flushList();out.push("<h4>"+inline(m[1])+"</h4>");continue;}
+      if(line.trim().startsWith("|")&&i+1<lines.length&&/^\s*\|?\s*:?-{2,}/.test(lines[i+1])){
+        flushPara();flushList();const head=cells(line);i+=2;const rows=[];
+        while(i<lines.length&&lines[i].trim().startsWith("|")){rows.push(cells(lines[i]));i++;}
+        i--;out.push("<table><thead><tr>"+head.map(c=>"<th>"+inline(c)+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map(c=>"<td>"+inline(c)+"</td>").join("")+"</tr>").join("")+"</tbody></table>");continue;
+      }
+      if(m=line.match(/^\s*[-*•]\s+(.*)$/)){flushPara();if(!list||list.tag!=="ul"){flushList();list={tag:"ul",items:[]};}list.items.push(m[1]);continue;}
+      if(m=line.match(/^\s*\d+[.)]\s+(.*)$/)){flushPara();if(!list||list.tag!=="ol"){flushList();list={tag:"ol",items:[]};}list.items.push(m[1]);continue;}
+      flushList();para.push(line.trim());
+    }
+    flushPara();flushList();
+    return out.join("");
+  }
+  function reportHTML(a){
+    const c=a.report;if(!c)return "";const n=c.cites||0;
+    return '<section class="surface ans-card" id="report-card"><div class="ans-head"><div class="ans-title"><span class="opt-badge rec">Report</span><strong>'+esc(c.title)+'</strong></div><small>'+(n?fmt(n)+" record lookup"+(n===1?"":"s")+" cited":"No lookups cited")+'</small></div>'+(c.question?'<p class="ans-q">'+esc(c.question)+'</p>':"")+'<div class="ans-body md">'+md(c.text)+'</div>'+(c.unverified?.length?'<div class="ans-warn">Worth double-checking: '+c.unverified.map(esc).join(", ")+'</div>':"")+'<div class="ans-foot">Read-only: built from company records. Nothing was changed.</div></section>';
+  }
+  function paintReport(){
+    const a=state.ask;if(state.page!=="room"||state.room.mode!=="ask"||!$("plans"))return;
+    $("plans").innerHTML=reportHTML(a);
+    if(a.report)$("plans").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
   function traceHtml(t){
     const id=t.node||"orchestrator";
-    return '<div class="trace-item '+esc(t.kind||"")+'">'+avatar(id)+'<div class="trace-top"><strong>'+esc(t.title||roles[id]?.[0]||human(id))+'</strong><time>'+esc(t.time||"")+'</time></div>'+(t.text?'<div class="trace-text">'+esc(t.text)+'</div>':"")+(t.facts?.length?'<div class="facts">'+t.facts.map(f=>'<div class="fact"><span>'+esc(f.label)+'</span><span>'+esc(f.value)+' <span class="fact-tag">['+esc(f.tag)+']</span></span></div>').join("")+'</div>':"")+(t.evidence?.length?'<details><summary>Evidence used ('+t.evidence.length+')</summary><pre>'+esc(pretty(t.evidence))+'</pre></details>':"")+(t.data!==undefined?'<details><summary>'+esc(t.detail||"Inspect data")+'</summary><pre>'+esc(pretty(t.data))+'</pre></details>':"")+(t.event?'<div class="action-row"><button class="btn" data-event="'+esc(JSON.stringify(t.event))+'">Open recovery '+icon("arrow")+'</button></div>':"")+'</div>';
+    const rich=t.kind==="answer"||t.kind==="finding";
+    return '<div class="trace-item '+esc(t.kind||"")+'">'+avatar(id)+'<div class="trace-top"><strong>'+esc(t.title||roles[id]?.[0]||human(id))+'</strong><time>'+esc(t.time||"")+'</time></div>'+(t.text?'<div class="trace-text'+(rich?" md":"")+'">'+(rich?md(t.text):esc(t.text))+'</div>':"")+(t.facts?.length?'<div class="facts">'+t.facts.map(f=>'<div class="fact"><span>'+esc(f.label)+'</span><span>'+esc(f.value)+' <span class="fact-tag">['+esc(f.tag)+']</span></span></div>').join("")+'</div>':"")+(t.evidence?.length?'<details><summary>Evidence used ('+t.evidence.length+')</summary><pre>'+esc(pretty(t.evidence))+'</pre></details>':"")+(t.data!==undefined?'<details><summary>'+esc(t.detail||"Inspect data")+'</summary><pre>'+esc(pretty(t.data))+'</pre></details>':"")+(t.event?'<div class="action-row"><button class="btn" data-event="'+esc(JSON.stringify(t.event))+'">Open recovery '+icon("arrow")+'</button></div>':"")+'</div>';
   }
   function addTrace(obj,t){
     obj.trace.push({...t,time:time()});
@@ -202,13 +240,13 @@
         : graph());
     $("main").innerHTML=heading("Operations room","Your company, in conversation","One place to ask questions and work through decisions. Your specialists answer, investigate, and recommend — you approve.",btn("New session","new-session","ghost","plus"))+
       '<div class="room-layout"><section class="surface room-left">'+left+'<form class="composer" id="ask-form"><div class="composer-title"><strong>Ask a question or describe what happened</strong><span class="label">In plain English</span></div><div class="composer-box"><textarea id="question" rows="2" maxlength="1000" aria-label="Ask the team or describe an event" placeholder="e.g. “What invoices are overdue?”  or  “Maria is on leave for 5 days”">'+esc(a.question)+'</textarea><button class="btn" type="submit" id="send" '+(busy?"disabled":"")+'>'+icon("send")+' Send</button><button class="ghost '+(busy?"":"hidden")+'" type="button" id="stop-ask">'+icon("stop")+' Stop</button></div><div class="suggestions"><span class="label" style="align-self:center">Ask about</span>'+prompts.slice(0,3).map(pp=>'<button type="button" class="suggestion" data-prompt="'+esc(pp)+'">'+esc(pp)+'</button>').join("")+'</div>'+(presets.length?'<div class="suggestions"><span class="label" style="align-self:center">Try a scenario</span>'+presets.map(x=>'<button type="button" class="suggestion scenario" data-scenario="'+esc(x.id)+'">'+esc(x.label)+'</button>').join("")+'</div>':"")+'</form></section>'+transcript(active,"ask")+'</div>'+
-      '<div id="plans">'+(mode==="recovery"?plansHTML(r):"")+'</div>'+
+      '<div id="plans">'+(mode==="recovery"?plansHTML(r):reportHTML(a))+'</div>'+
       '<div class="room-footer"><div class="footer-item"><small>Company employees</small><strong>'+fmt(o.employees)+'</strong>HR • company records</div><div class="footer-item"><small>Active projects</small><strong>'+fmt(o.active_projects)+'</strong>Engineering • delivery</div><div class="footer-item"><small>CRM leads</small><strong>'+fmt(o.leads)+'</strong>Sales • pipeline</div></div>';
     $("question").oninput=e=>a.question=e.target.value;
     $("question").onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){e.preventDefault();$("ask-form").requestSubmit();}};
     $("ask-form").onsubmit=e=>{e.preventDefault();sendAsk();};
     $("stop-ask").onclick=()=>{(a.busy?a.controller:r.controller)?.abort();};
-    $("new-session").onclick=()=>{if(a.busy||r.busy)return toast("Please wait for the current task to finish.");state.feed.length=0;a.nodes={};a.history=[];a.budget=null;a.toolBudget=null;a.runId=null;a.question="";a.pendingEvent=null;Object.assign(r,{nodes:{},plans:[],selected:null,recommended:null,verified:false,applied:null,outcome:null,budget:null,runId:null});state.room.mode="ask";renderRoom();};
+    $("new-session").onclick=()=>{if(a.busy||r.busy)return toast("Please wait for the current task to finish.");state.feed.length=0;a.nodes={};a.history=[];a.budget=null;a.toolBudget=null;a.runId=null;a.question="";a.pendingEvent=null;a.report=null;Object.assign(r,{nodes:{},plans:[],selected:null,recommended:null,verified:false,applied:null,outcome:null,budget:null,runId:null});state.room.mode="ask";renderRoom();};
     document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{a.question=b.dataset.prompt;$("question").value=a.question;$("question").focus();});
     document.querySelectorAll("[data-scenario]").forEach(b=>b.onclick=()=>startScenario(b.dataset.scenario));
     attachAgents();attachEventButtons();attachPlanActions();paintStats(active);if(state.feed.length&&$("trace-scroll"))$("trace-scroll").scrollTop=$("trace-scroll").scrollHeight;
@@ -224,7 +262,11 @@
     else if(type==="node_completed"){a.nodes[d.node]={status:"complete",role:d.role};if(d.budget)a.budget=d.budget;if(d.output)addTrace(a,{node:d.node,title:d.role,text:d.output,kind:"finding"});}
     else if(type==="answer"){
       const label={company:"Here's what we found",general:"General answer — not from company records",event:"This looks like an event — putting the team on it",clarify:"Need a little more detail"}[d.mode]||"Answer";
-      addTrace(a,{node:"synthesizer",title:label,text:d.text+(d.unverifiedNumbers?.length?"\n\nWorth double-checking: "+d.unverifiedNumbers.join(", "):""),kind:"answer"});
+      if(d.mode==="company"){
+        a.report={title:label,question:a.sent,text:d.text,cites:(d.citations||[]).length,unverified:d.unverifiedNumbers||[]};
+        addTrace(a,{node:"synthesizer",title:label,text:"The report is ready in the card below the chat.",kind:"answer"});
+        paintReport();
+      } else addTrace(a,{node:"synthesizer",title:label,text:d.text+(d.unverifiedNumbers?.length?"\n\nWorth double-checking: "+d.unverifiedNumbers.join(", "):""),kind:"answer"});
       if(d.mode==="event"&&d.event)a.pendingEvent=d.event;
       a.history.push({role:"user",content:a.sent.slice(0,1000)},{role:"assistant",content:String(d.text).slice(0,1000)});a.history=a.history.slice(-12);
     } else if(type==="done"){a.budget=d.budget;a.toolBudget=d.toolBudget;}
@@ -240,7 +282,7 @@
   }
   async function sendAsk(){
     const a=state.ask,q=a.question.trim();if(!q||a.busy||state.recovery.busy)return;
-    state.room.mode="ask";a.pendingEvent=null;
+    state.room.mode="ask";a.pendingEvent=null;a.report=null;
     a.sent=q;a.question="";a.busy=true;a.budget=null;a.toolBudget=null;a.runId=null;a.nodes={};a.controller=new AbortController();
     if(window.Council&&window.Council.available)window.Council.begin(buildAgents(askNodes),{flow:"hub",hub:"orchestrator",sink:"synthesizer"});
     addTrace(a,{node:"human",title:"Your brief",text:q,kind:"question"});renderRoom();
