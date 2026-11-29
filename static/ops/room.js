@@ -126,7 +126,7 @@
     $("dialog").showModal();
     $("save-connection")?.addEventListener("click",async()=>{state.passcode=$("passcode")?.value||"";$("dialog").close();await initializeLive();state.signals=[];state.tools=[];state.connectors=[];state.tool=null;route();});
   }
-  function setTheme(){const light=document.documentElement.dataset.theme==="light";$("theme").innerHTML=icon(light?"moon":"sun")+(light?"Dark appearance":"Light appearance");}
+  function setTheme(){const light=document.documentElement.dataset.theme==="light";$("theme").innerHTML=icon(light?"moon":"sun")+(light?"Dark appearance":"Light appearance");if(window.Council)window.Council.refreshTheme();if(window.SignalFlow)window.SignalFlow.refreshTheme();}
   function nodeState(obj,id){return obj.nodes[id]?.status||"idle";}
   function nodeLabel(obj,id){return ({idle:"Ready",active:"Working…",complete:"Done",failed:"Stopped",tool:"Checking records",rejected:"Pushing back",revised:"Revised"})[nodeState(obj,id)]||nodeState(obj,id);}
   function node(obj,id,x,y,center=false){
@@ -138,14 +138,17 @@
     const wires=Object.entries(askPositions).filter(([id])=>id!=="orchestrator").map(([id,[x,y]])=>'<path data-wire="'+id+'" class="wire '+(nodeState(obj,id)==="active"||nodeState(obj,id)==="tool"?"active":nodeState(obj,id)==="complete"?"complete":"")+'" d="M500 255 L'+(x*10)+' '+(y*5)+'"/>').join("");
     return '<div class="graph" id="graph"><div class="graph-head"><span class="label">Your specialist team</span><span id="graph-detail">7 specialists</span></div><svg class="graph-lines" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true"><ellipse class="orbit" cx="500" cy="255" rx="350" ry="182"/><ellipse class="orbit" cx="500" cy="255" rx="260" ry="128"/><ellipse class="orbit" cx="500" cy="255" rx="143" ry="74"/><path class="graph-cross" d="M500 35v430M55 255h890"/>'+wires+'</svg>'+Object.entries(askPositions).map(([id,[x,y]])=>node(obj,id,x,y,id==="orchestrator")).join("")+'<div class="graph-caption"><span>Northstar · specialist agents</span><span id="network-count">0 working</span></div></div>';
   }
+  function openAgentDialog(id){
+    const obj=state.room.mode==="recovery"?state.recovery:state.ask;
+    $("dialog-title").textContent=roles[id]?.[0]||human(id);
+    const entries=obj.trace.filter(t=>t.node===id);
+    $("dialog-content").innerHTML='<div class="signal-heading">'+avatar(id)+'<div><h3>'+esc(roles[id]?.[1]||id)+'</h3><small>'+esc(nodeLabel(obj,id))+'</small></div></div>'+(entries.length?entries.map(traceHtml).join(""):'<p>No events for this agent yet. Its status updates when the server emits activity.</p>');
+    $("dialog").showModal();
+  }
+  const askNodes=["orchestrator","specialist_crm","specialist_engineering","specialist_hr","specialist_finance","specialist_calendar","synthesizer"];
+  function buildAgents(ids){return ids.map(id=>({id,name:roles[id]?.[0]||id,role:roles[id]?.[1]||"",variant:roles[id]?.[2]??6}));}
   function attachAgents(){
-    document.querySelectorAll("[data-agent]").forEach(b=>b.onclick=()=>{
-      const id=b.dataset.agent;const obj=state.room.mode==="recovery"?state.recovery:state.ask;
-      $("dialog-title").textContent=roles[id]?.[0]||human(id);
-      const entries=obj.trace.filter(t=>t.node===id);
-      $("dialog-content").innerHTML='<div class="signal-heading">'+avatar(id)+'<div><h3>'+esc(roles[id]?.[1]||id)+'</h3><small>'+esc(nodeLabel(obj,id))+'</small></div></div>'+(entries.length?entries.map(traceHtml).join(""):'<p>No events for this agent yet. Its status updates when the server emits activity.</p>');
-      $("dialog").showModal();
-    });
+    document.querySelectorAll("[data-agent]").forEach(b=>b.onclick=()=>openAgentDialog(b.dataset.agent));
   }
   function paintNodes(obj){
     document.querySelectorAll("[data-agent]").forEach(b=>{
@@ -187,9 +190,16 @@
   function renderRoom(){
     const mode=state.room.mode,a=state.ask,r=state.recovery,active=mode==="recovery"?r:a,o=state.overview?.rows?.[0]||{};
     const presets=state.seed?.presets||[],busy=a.busy||r.busy,p=r.model?.presets?.find(x=>x.id===r.presetId);
+    const use3d=!!(window.Council&&window.Council.available);
+    const councilMount='<div id="council-mount" class="council-mount"><div class="council-hint">drag to orbit</div></div>';
+    const teamView=use3d
+      ? councilMount
+      : '<div class="case-flow">'+recoveryNodes.map(id=>node(r,id,0,0)).join("")+'</div>';
     const left=mode==="recovery"
-      ? '<div class="section-head"><h2>Your team at work</h2><small>'+esc(p?.label||"Working on it")+'</small></div><div class="case-flow">'+recoveryNodes.map(id=>node(r,id,0,0)).join("")+'</div><div class="section-head"><h2>How it connects</h2><small>What this change touches</small></div>'+chainHTML(r)
-      : graph();
+      ? '<div class="section-head"><h2>Your team at work</h2><small>'+esc(p?.label||"Working on it")+'</small></div>'+teamView+'<div class="section-head"><h2>How it connects</h2><small>What this change touches</small></div>'+chainHTML(r)
+      : (use3d
+        ? '<div class="section-head"><h2>Your specialist team</h2><small>7 specialists</small></div>'+councilMount
+        : graph());
     $("main").innerHTML=heading("Operations room","Your company, in conversation","One place to ask questions and work through decisions. Your specialists answer, investigate, and recommend — you approve.",btn("New session","new-session","ghost","plus"))+
       '<div class="room-layout"><section class="surface room-left">'+left+'<form class="composer" id="ask-form"><div class="composer-title"><strong>Ask a question or describe what happened</strong><span class="label">In plain English</span></div><div class="composer-box"><textarea id="question" rows="2" maxlength="1000" aria-label="Ask the team or describe an event" placeholder="e.g. “What invoices are overdue?”  or  “Maria is on leave for 5 days”">'+esc(a.question)+'</textarea><button class="btn" type="submit" id="send" '+(busy?"disabled":"")+'>'+icon("send")+' Send</button><button class="ghost '+(busy?"":"hidden")+'" type="button" id="stop-ask">'+icon("stop")+' Stop</button></div><div class="suggestions"><span class="label" style="align-self:center">Ask about</span>'+prompts.slice(0,3).map(pp=>'<button type="button" class="suggestion" data-prompt="'+esc(pp)+'">'+esc(pp)+'</button>').join("")+'</div>'+(presets.length?'<div class="suggestions"><span class="label" style="align-self:center">Try a scenario</span>'+presets.map(x=>'<button type="button" class="suggestion scenario" data-scenario="'+esc(x.id)+'">'+esc(x.label)+'</button>').join("")+'</div>':"")+'</form></section>'+transcript(active,"ask")+'</div>'+
       '<div id="plans">'+(mode==="recovery"?plansHTML(r):"")+'</div>'+
@@ -202,6 +212,7 @@
     document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>{a.question=b.dataset.prompt;$("question").value=a.question;$("question").focus();});
     document.querySelectorAll("[data-scenario]").forEach(b=>b.onclick=()=>startScenario(b.dataset.scenario));
     attachAgents();attachEventButtons();attachPlanActions();paintStats(active);if(state.feed.length&&$("trace-scroll"))$("trace-scroll").scrollTop=$("trace-scroll").scrollHeight;
+    if(window.Council){if(use3d){window.Council.onAgent=openAgentDialog;const cids=mode==="recovery"?recoveryNodes:askNodes;window.Council.mount($("council-mount"),buildAgents(cids),(mode==="recovery"?r:a).nodes);}else window.Council.unmount();}
   }
   function handleAsk(type,d){
     const a=state.ask;
@@ -218,12 +229,20 @@
       a.history.push({role:"user",content:a.sent.slice(0,1000)},{role:"assistant",content:String(d.text).slice(0,1000)});a.history=a.history.slice(-12);
     } else if(type==="done"){a.budget=d.budget;a.toolBudget=d.toolBudget;}
     else if(type==="failed"){a.nodes[d.node]={status:"failed"};addTrace(a,{node:d.node,title:"The team couldn't finish",text:d.message,kind:"error"});}
+    if(window.Council&&state.page==="room"&&state.room.mode==="ask"){
+      if(type==="node_started")window.Council.feed("node_started",d);
+      else if(type==="node_completed")window.Council.feed("node_completed",{node:d.node,status:"complete",output:d.output,role:d.role});
+      else if(type==="answer")window.Council.feed("node_completed",{node:"synthesizer",status:"complete",output:d.text,role:"Synthesis"});
+      else if(type==="failed")window.Council.feed("failed",d);
+      else if(type==="done")window.Council.feed("done",d);
+    }
     if(state.page==="room")paintStats(a);
   }
   async function sendAsk(){
     const a=state.ask,q=a.question.trim();if(!q||a.busy||state.recovery.busy)return;
     state.room.mode="ask";a.pendingEvent=null;
     a.sent=q;a.question="";a.busy=true;a.budget=null;a.toolBudget=null;a.runId=null;a.nodes={};a.controller=new AbortController();
+    if(window.Council&&window.Council.available)window.Council.begin(buildAgents(askNodes),{flow:"hub",hub:"orchestrator",sink:"synthesizer"});
     addTrace(a,{node:"human",title:"Your brief",text:q,kind:"question"});renderRoom();
     try{
       if(preview){
@@ -244,14 +263,17 @@
   function renderSignals(){
     const s=state.signals.find(x=>x.id===state.selectedSignal),receipt=s&&state.receipts[s.id],busy=state.dispatching===s?.id;
     const stage=receipt?.ok?"done":receipt?"bad":busy?"active":"";
+    const flow3d=!!(window.SignalFlow&&window.SignalFlow.available);
     let detail=s?'<div class="detail-pad"><div class="signal-heading">'+sourceMark(s.source)+'<div><h2>'+esc(s.title)+'</h2><small>'+esc(s.system)+' · '+esc(s.department)+'</small></div></div><p>'+esc(s.description)+'</p><div class="pipeline"><div class="pipe '+(receipt||busy?"done":"")+'"><b>Step 1</b><strong>Event arrives</strong></div><div class="pipe '+stage+'"><b>Step 2</b><strong>Security check</strong></div><div class="pipe '+(receipt?.ok?"done":"")+'"><b>Step 3</b><strong>Team understands it</strong></div><div class="pipe '+(state.recovery.source===s.id?"done":"")+'"><b>Step 4</b><strong>Ready to plan</strong></div></div><div class="payload-head"><span>What the system sent</span><span class="label">'+esc(human(s.eventType))+'</span></div><pre>'+esc(pretty(s.payload))+'</pre><details><summary>Technical details (for reviewers)</summary><pre>'+esc(s.body+'\n\nSignature: '+s.signature)+'</pre></details><div class="action-row">'+btn(busy?"Receiving…":"Receive this event","deliver","btn","send")+btn("Try a tampered copy","tamper","ghost","shield")+'</div>'+
       (receipt?'<div style="margin-top:16px" class="notice '+(receipt.ok?"success":"error")+'"><strong>'+esc(receipt.ok?"Verified — the signature checked out":"Rejected — the signature didn’t match")+'</strong><br>'+esc(receipt.ok?receipt.data.summary:receipt.error)+'</div>':"")+
       (receipt?.ok?'<div class="fetch-log"><div class="label">What the team understood</div><pre>'+esc(pretty(receipt.data.event))+'</pre>'+(receipt.data.fetched?.length?'<div class="label">The team then checked</div>'+receipt.data.fetched.map(f=>'<p class="muted">'+esc(f.summary)+'</p>').join(""):"")+'<div class="action-row">'+btn("Start a recovery plan","open-case","btn","arrow")+'</div></div>':"")+'</div>':notice(state.signalError||"Loading…");
     $("main").innerHTML=heading("Live signals","When something happens, the team hears it","Real systems send events — a leave request, a booking, a signed deal. Each one is security-checked, then your team can act on it.",btn("Refresh","reload-signals","ghost","refresh"))+
+      (flow3d?'<div id="signal-flow" class="signal-flow"></div>':"")+
       '<div class="signal-layout"><section class="surface">'+head("Incoming","6 systems")+'<div class="signal-list">'+state.signals.map(x=>{const r=state.receipts[x.id];return '<button class="signal-row '+(s?.id===x.id?"active":"")+'" data-signal="'+esc(x.id)+'">'+sourceMark(x.source)+'<span class="signal-info"><strong>'+esc(x.title)+'</strong><small>'+esc(x.system)+'</small></span><span class="signal-state '+(r?.ok?"ok":r?"bad":"")+'">'+(r?.ok?"Verified":r?"Rejected":"Ready")+'</span></button>';}).join("")+'</div></section><section class="surface">'+head("Event details","Security-checked") + detail+'</section></div>'+
       '<section class="surface events-table">'+head("Recent events","This session")+(state.dispatches.length?table(state.dispatches.map(x=>({time:x.time,system:x.system,event:human(x.event),status:x.ok?"Verified":"Rejected"}))):'<div class="empty">Nothing yet. Pick an event on the left and receive it.</div>')+'</section>';
     $("reload-signals").onclick=loadSignals;document.querySelectorAll("[data-signal]").forEach(b=>b.onclick=()=>{state.selectedSignal=b.dataset.signal;renderSignals();});
     if(s){$("deliver").disabled=!!state.dispatching;$("tamper").disabled=!!state.dispatching;$("deliver").onclick=()=>deliver(s,false);$("tamper").onclick=()=>deliver(s,true);if($("open-case"))$("open-case").onclick=()=>openSignalCase(s);}
+    if(flow3d&&$("signal-flow")){window.SignalFlow.mount($("signal-flow"));window.SignalFlow.setState(stage||"idle");}
   }
   async function deliver(s,tampered){
     if(state.dispatching)return;state.dispatching=s.id;renderSignals();
@@ -261,7 +283,7 @@
       else r=await api("/api/webhooks/"+encodeURIComponent(s.source),{method:"POST",raw:tampered?s.tamperedBody:s.body,headers:{"Content-Type":"application/json","X-Demo-Signature":s.signature}});
       state.receipts[s.id]={ok:true,data:r};
     }catch(e){state.receipts[s.id]={ok:false,error:e.message};}
-    state.dispatches.unshift({time:time(),system:s.system,event:s.eventType,ok:state.receipts[s.id].ok});state.dispatching=null;if(state.page==="signals")renderSignals();
+    state.dispatches.unshift({time:time(),system:s.system,event:s.eventType,ok:state.receipts[s.id].ok});state.dispatching=null;if(window.SignalFlow)window.SignalFlow.pulse(state.receipts[s.id].ok);if(state.page==="signals")renderSignals();
   }
   async function openSignalCase(s){
     try{const receipt=state.receipts[s.id]?.data;if(!receipt)return;
@@ -338,12 +360,15 @@
     else if(type==="node_completed"){r.nodes[d.node]={status:d.status==="rejected"?"rejected":d.status==="revised"?"revised":"complete",role:d.role};if(d.budget)r.budget=d.budget;addTrace(r,{node:d.node,title:d.role+(d.status==="rejected"?" · pushing back":d.status==="revised"?" · revised the plan":""),text:d.output,kind:d.status==="rejected"?"error":"finding",facts:d.derivedFacts});if(d.plans){r.plans=d.plans;r.recommended=d.recommendedPlanId;r.selected=r.recommended;updatePlans();}}
     else if(type==="done"){r.plans=d.plans||[];r.recommended=d.recommendedPlanId;r.selected=r.recommended||r.plans[0]?.id;r.verified=true;r.budget=d.budget;addTrace(r,{node:"verifier",title:"Options are ready for your review",text:"The team checked each option. Ones that aren't safe can't be approved.",kind:"answer"});updatePlans();}
     else if(type==="failed"){r.nodes[d.node]={status:"failed"};r.verified=false;addTrace(r,{node:d.node,title:"The run stopped early",text:d.message,kind:"error"});}
+    if(window.Council&&state.page==="room"&&state.room.mode==="recovery")window.Council.feed(type,d);
     if(state.page==="room")paintStats(r);
   }
   function replayData(r){return r.event?state.snapshot?.webhookCases[r.source]:state.snapshot?.presets[r.presetId];}
   async function runRecovery(){
     const r=state.recovery;if(r.busy||!r.presetId)return;
-    Object.assign(r,{nodes:{},busy:true,plans:[],recommended:null,selected:null,verified:false,applied:null,outcome:null,budget:null,runId:null,controller:new AbortController()});renderRoom();
+    Object.assign(r,{nodes:{},busy:true,plans:[],recommended:null,selected:null,verified:false,applied:null,outcome:null,budget:null,runId:null,controller:new AbortController()});
+    if(window.Council&&window.Council.available&&state.room.mode==="recovery")window.Council.begin(buildAgents(recoveryNodes));
+    renderRoom();
     try{
       if(preview){
         const record=state.snapshot.recordedRun;
@@ -395,7 +420,7 @@
   }
   function renderIntegrations(){
     const c=state.connectors.find(x=>x.id===state.selectedConnector);
-    $("main").innerHTML=heading("Connected systems","Where the information comes from","Your team reads from these systems. Everything here is a safe simulation — nothing real is connected or changed.",btn("Add a system","add-connector","btn","plus")+'<a class="ghost" href="#signals">'+icon("radio")+' See live signals</a>')+
+    $("main").innerHTML=heading("Connected systems","Where the information comes from","Your team reads from these systems. Everything here is a safe simulation — nothing real is connected or changed.",'<div class="heading-actions">'+btn("Add a system","add-connector","btn","plus")+'<a class="ghost" href="#signals">'+icon("radio")+' See live signals</a></div>')+
       '<div class="connector-layout"><section class="surface">'+head("Systems","Safe simulation")+state.connectors.map(x=>'<button class="connector-row '+(x.id===c?.id?"active":"")+'" data-connector="'+esc(x.id)+'">'+sourceMark(x.id)+'<div><strong>'+esc(x.category)+'</strong><small>'+esc(x.label)+'</small></div>'+statusText("Connected","green")+'</button>').join("")+'</section><section class="surface">'+head("Details",c?esc(c.category):"")+(c?'<div class="detail-pad"><div class="signal-heading">'+sourceMark(c.id)+'<div><h2>'+esc(c.category)+'</h2><small>'+fmt(c.recordCount)+' records in this demo</small></div></div><div class="notice">A stand-in for a real '+esc(c.label)+'. Nothing is actually connected, and your team can only read it — never change it.</div><div class="label" style="margin-top:14px">What your team can do here</div><p class="muted">Read records only, kept in sync automatically.</p></div>':'<div class="empty">'+esc(state.connectorError||"Loading…")+'</div>')+'</section></div>';
     document.querySelectorAll("[data-connector]").forEach(b=>b.onclick=()=>loadConnector(b.dataset.connector));
     if($("add-connector"))$("add-connector").onclick=addConnectorDialog;

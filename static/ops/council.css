@@ -1,0 +1,42 @@
+/* 3D Agent Council — overlay chrome (labels + speech bubbles) and the mount frame.
+   Colours come from room.css :root tokens so it tracks the light/dark theme. */
+.council-mount{position:relative;height:360px;border-radius:var(--radius);border:1px solid var(--line);
+  background:var(--bg);overflow:hidden;margin:4px 0 6px}
+.council-root canvas{display:block;touch-action:none}
+
+.council-label{position:absolute;transform:translate(-50%,-50%);text-align:center;transition:opacity .25s;will-change:transform}
+.council-label .cl-name{font-size:13px;font-weight:600;letter-spacing:.2px;color:var(--ink)}
+.council-label .cl-role{font-size:10px;color:var(--mute);margin-top:-1px}
+.council-label .cl-chip{display:inline-block;margin-top:4px;font-size:9.5px;font-weight:600;padding:2px 9px;border-radius:999px;
+  background:var(--surface2);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.council-label .cl-chip[data-st=active]{color:var(--accent-ink);background:var(--accent);border-color:transparent}
+.council-label .cl-chip[data-st=done]{color:var(--accent-ink);background:var(--green);border-color:transparent}
+.council-label .cl-chip[data-st=reject]{color:var(--accent-ink);background:var(--red);border-color:transparent}
+.council-label .cl-chip[data-st=revise]{color:var(--accent-ink);background:var(--amber);border-color:transparent}
+.council-label .cl-chip[data-st=fail]{color:var(--accent-ink);background:var(--red);border-color:transparent}
+
+.council-bubble{position:absolute;max-width:230px;transform:translate(-50%,calc(-100% - 50px));
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;
+  font-size:12px;line-height:1.5;color:var(--ink);box-shadow:var(--shadow);opacity:0;transition:opacity .3s;pointer-events:none}
+.council-bubble.show{opacity:1}
+.council-bubble:after{content:"";position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);
+  border:7px solid transparent;border-top-color:var(--surface);border-bottom:0}
+.council-bubble .cb-who{font-size:9.5px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;color:var(--accent);margin-bottom:3px}
+.council-bubble.reject .cb-who{color:var(--red)}
+.council-bubble.done .cb-who{color:var(--green)}
+.council-bubble.revise .cb-who{color:var(--amber)}
+.council-bubble .cb-facts{margin-top:7px;display:flex;flex-wrap:wrap;gap:4px}
+.council-bubble .cb-fact{font-size:9.5px;padding:2px 7px;border-radius:6px;background:var(--surface2);border:1px solid var(--line);color:var(--mute);font-family:var(--mono)}
+
+.council-hint{position:absolute;right:10px;bottom:9px;font-size:9.5px;color:var(--soft);pointer-events:none;z-index:2}
+
+/* Live signals 3D flow banner */
+.signal-flow{position:relative;height:200px;border-radius:var(--radius);border:1px solid var(--line);
+  background:var(--bg);overflow:hidden;margin:0 0 18px}
+.signalflow-root canvas{display:block}
+.signalflow-label{position:absolute;transform:translate(-50%,0);text-align:center;transition:opacity .25s;will-change:transform}
+.signalflow-label .sf-name{font-size:12px;font-weight:600;color:var(--ink)}
+.signalflow-label .sf-sub{font-size:9.5px;color:var(--mute);margin-top:-1px}
+
+/* group heading action buttons so they don't scatter under justify-between */
+.heading-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
