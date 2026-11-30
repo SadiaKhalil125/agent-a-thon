@@ -491,13 +491,18 @@ async def run_specialist(ctx: ChatContext, area: str, question: str) -> ChatNode
     messages: list[BaseMessage] = chat_roles.build_specialist_messages(
         area, question, ctx.today, ctx.weekday
     )
-    with_tools = ctx.model.bind_tools(chat_tools.build_tools(area))
+    tools = chat_tools.build_tools(area)
+    with_tools = ctx.model.bind_tools(tools)
+    # The last round must answer in words, but the history already holds tool calls, and the
+    # gateway (LiteLLM -> Bedrock) rejects such a history unless `tools` is still sent.
+    # So the tools stay declared and `tool_choice="none"` forbids using them.
+    answer_only = ctx.model.bind_tools(tools, tool_choice="none")
     used_tools = 0
     for round_no in range(MAX_ROUNDS):
         _reserve_model_call(ctx)
         if round_no == MAX_ROUNDS - 1:
             messages.append(HumanMessage(content=chat_roles.FINALIZE_NOTE))
-            reply = await llm.ainvoke_message(ctx.model, messages)
+            reply = await llm.ainvoke_message(answer_only, messages)
         else:
             reply = await llm.ainvoke_message(with_tools, messages)
         messages.append(reply)

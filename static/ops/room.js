@@ -30,6 +30,7 @@
     chat:'<path d="M4 4h16v12H9l-5 4V4Z"/><path d="M8 9h8m-8 4h5"/>',
     dollar:'<path d="M12 3v18m5-14H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H7"/>',
     person:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+    download:'<path d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"/>', sparkle:'<path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 11 .9 2.1 2.1.9-2.1.9L19 20l-.9-2.1-2.1-.9 2.1-.9L19 14Z"/>',
     check:'<path d="m5 12 4 4L19 6"/>', layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5m-18 5 9 4 9-4"/>'
   };
   const icon = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(shapes[n]||shapes.network)+'</svg>';
@@ -190,8 +191,25 @@
   }
   function reportHTML(a){
     const c=a.report;if(!c)return "";const n=c.cites||0;
-    return '<section class="surface ans-card" id="report-card"><div class="ans-head"><div class="ans-title"><span class="opt-badge rec">Report</span><strong>'+esc(c.title)+'</strong></div><small>'+(n?fmt(n)+" record lookup"+(n===1?"":"s")+" cited":"No lookups cited")+'</small></div>'+(c.question?'<p class="ans-q">'+esc(c.question)+'</p>':"")+'<div class="ans-body md">'+md(c.text)+'</div>'+(c.unverified?.length?'<div class="ans-warn">Worth double-checking: '+c.unverified.map(esc).join(", ")+'</div>':"")+'<div class="ans-foot">Read-only: built from company records. Nothing was changed.</div></section>';
+    return '<section class="surface ans-card" id="report-card"><div class="ans-head"><div class="ans-title"><span class="opt-badge rec">Report</span><strong>'+esc(c.title)+'</strong></div><small>'+(n?fmt(n)+" record lookup"+(n===1?"":"s")+" cited":"No lookups cited")+'</small></div>'+(c.question?'<p class="ans-q">'+esc(c.question)+'</p>':"")+'<div class="ans-body md">'+md(c.text)+'</div>'+(c.unverified?.length?'<div class="ans-warn">Worth double-checking: '+c.unverified.map(esc).join(", ")+'</div>':"")+'<div class="ans-foot">Read-only: built from company records. Nothing was changed.</div><div class="ans-actions"><button class="btn" data-pdf="room">'+icon("download")+' Download PDF</button></div></section>';
   }
+  // PDF without any library: the report is laid out in a hidden frame and the browser's print dialog saves it as PDF.
+  function reportPdf(r){
+    if(!r||!r.text)return toast("There is no report to download yet.");
+    const n=r.cites||0,when=new Date().toLocaleString("en-GB",{day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit"});
+    const css='body{font:12.5px/1.6 "Segoe UI",Arial,sans-serif;color:#1d1c16;margin:0;padding:30px 36px}.brand{font-size:10.5px;letter-spacing:.8px;text-transform:uppercase;color:#8a5d1e;margin:0 0 6px}h1{font-size:21px;margin:0 0 6px}.q{margin:0 0 6px;color:#4a493e;font-style:italic}.meta{margin:0 0 18px;color:#6b6a5e;font-size:11px;border-bottom:1px solid #d8cfbe;padding-bottom:12px}p{margin:0 0 9px}ul,ol{margin:4px 0 10px;padding-left:20px}li{margin:2px 0}h4{font-size:13px;margin:14px 0 4px}code{font:11px Consolas,monospace;background:#f1ecdf;padding:0 4px;border-radius:3px}table{border-collapse:collapse;width:100%;margin:8px 0;font-size:11px}th,td{border-bottom:1px solid #d8cfbe;padding:5px 8px;text-align:left;vertical-align:top}th{color:#6b6a5e}hr{border:0;border-top:1px solid #d8cfbe;margin:12px 0}sup.cite{font-size:8px;color:#8a5d1e;margin-left:1px}.warn{margin-top:14px;padding:8px 10px;border:1px solid #e6b86a;border-radius:6px;background:#fbf3e2;font-size:11px}.foot{margin-top:22px;padding-top:10px;border-top:1px solid #d8cfbe;color:#86857a;font-size:10px}@page{margin:14mm}';
+    const html='<!doctype html><html><head><meta charset="utf-8"><title>'+esc("Northstar report - "+r.title)+'</title><style>'+css+'</style></head><body><p class="brand">Northstar Systems · CompanyTwin AI</p><h1>'+esc(r.title)+'</h1>'+(r.question?'<p class="q">'+esc(r.question)+'</p>':"")+'<p class="meta">Generated '+esc(when)+' · '+(n?fmt(n)+" record lookup"+(n===1?"":"s")+" cited":"No lookups cited")+'</p><div>'+md(r.text)+'</div>'+(r.unverified?.length?'<div class="warn">Worth double-checking: '+r.unverified.map(esc).join(", ")+'</div>':"")+'<p class="foot">Read-only report written by the specialist agents from fabricated demo company data. Nothing was changed.</p></body></html>';
+    const f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+    document.body.appendChild(f);
+    const w=f.contentWindow;w.document.open();w.document.write(html);w.document.close();
+    setTimeout(()=>{try{w.focus();w.print();}finally{setTimeout(()=>f.remove(),60000);}},250);
+    toast("In the print window, choose “Save as PDF” as the destination.");
+  }
+  document.addEventListener("click",e=>{
+    const b=e.target.closest?.("[data-pdf]");if(!b)return;
+    if(b.dataset.pdf==="room")reportPdf(state.ask.report);
+    else{const i=state.insights?.[state.insightOpen];reportPdf(i&&i.text?{title:"What this means for us",question:i.question,text:i.text,cites:i.cites,unverified:i.unverified}:null);}
+  });
   function paintReport(){
     const a=state.ask;if(state.page!=="room"||state.room.mode!=="ask"||!$("plans"))return;
     $("plans").innerHTML=reportHTML(a);
@@ -301,20 +319,91 @@
   }
   const sourceIcons={hris:"person",gcal:"calendar",slack:"chat",travel:"briefcase",meet:"video",crm:"layers",tracker:"git",erp:"dollar",calendar:"calendar"};
   function sourceMark(id){return '<span class="source-mark">'+icon(sourceIcons[id]||"plug")+'</span>';}
+  // Readable key/value view of an event (instead of raw JSON). Everything is escaped.
+  function kvLabel(k){const s=String(k).replace(/[_.#-]+/g," ").replace(/([a-z0-9])([A-Z])/g,"$1 $2").trim().toLowerCase();return human(s.charAt(0).toUpperCase()+s.slice(1)).replace(/\b(?!ID|CRM|HR|USD)([A-Z])(\w*)/g,(m,a,b,off)=>off===0?m:a.toLowerCase()+b);}
+  function kvValue(v){
+    if(v===null||v===undefined||v==="")return "—";
+    if(typeof v==="boolean")return v?"Yes":"No";
+    if(typeof v==="number")return fmt(v);
+    const s=String(v);
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s)){const d=new Date(s+"T00:00:00Z");return isNaN(d)?s:d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});}
+    if(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)){const d=new Date(s);return isNaN(d)?s:d.toLocaleString("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",timeZone:"UTC"})+" UTC";}
+    return s;
+  }
+  function kv(v,depth=0){
+    const flat=x=>x===null||typeof x!=="object";
+    if(Array.isArray(v))return v.every(flat)?'<span class="kv-v">'+esc(v.map(kvValue).join(", ")||"—")+'</span>':'<div class="kv-items">'+v.map(x=>'<div class="kv-item">'+kv(x,depth+1)+'</div>').join("")+'</div>';
+    if(v&&typeof v==="object")return '<dl class="kv'+(depth?" nested":"")+'">'+Object.entries(v).map(([k,x])=>{const block=!flat(x)&&!(Array.isArray(x)&&x.every(flat));return '<div class="kv-row'+(block?" block":"")+'"><dt>'+esc(kvLabel(k))+'</dt><dd>'+kv(x,depth+1)+'</dd></div>';}).join("")+'</dl>';
+    return '<span class="kv-v">'+esc(kvValue(v))+'</span>';
+  }
+  // "Generate insights": reuses the Ask endpoint (the same one the chat uses) with the event written as a question.
+  function insightPrompt(s,receipt){
+    return ((receipt.summary||s.title)+" Using our company records, what does this mean for us? Which people, projects, commitments or invoices are affected, and what should we look at first? Please answer as a short report with the facts you found. This is a question for information, not a request to start a recovery plan.").slice(0,1000);
+  }
+  function insightBody(i){
+    if(i.error)return notice(i.error,"error");
+    if(!i.text){
+      const live=!!(window.Council&&window.Council.available);
+      return (live?'<div id="insight-mount" class="council-mount"><div class="council-hint">drag to orbit</div></div>':"")+'<div class="insight-wait"><span class="spinner"></span><span id="insight-status">'+esc(i.status||"Your team is looking through company records…")+'</span></div>';
+    }
+    const n=i.cites||0,eventNote=i.mode==="event"?'<div class="ans-warn">This kind of event can be planned in detail. Close this and use “Start a recovery plan”.</div>':"";
+    return '<section class="surface ans-card"><div class="ans-head"><div class="ans-title"><span class="opt-badge rec">Insights</span><strong>What this means for us</strong></div><small>'+(n?fmt(n)+" record lookup"+(n===1?"":"s")+" cited":"No lookups cited")+'</small></div><div class="ans-body md">'+md(i.text)+'</div>'+(i.unverified?.length?'<div class="ans-warn">Worth double-checking: '+i.unverified.map(esc).join(", ")+'</div>':"")+eventNote+'<div class="ans-foot">Read-only: written by your team from company records. Nothing was changed.</div></section>';
+  }
+  async function generateInsight(s,force=false){
+    const receipt=state.receipts[s.id]?.data;if(!receipt)return;
+    state.insights=state.insights||{};
+    const d=$("dialog"),existing=state.insights[s.id];
+    let i=existing;
+    const show=()=>{
+      if(!d.open||state.insightOpen!==s.id||state.insights[s.id]!==i)return;
+      $("dialog-title").textContent="Insights · "+s.title;
+      $("dialog-content").innerHTML=insightBody(i)+(i.busy?"":'<div class="action-row">'+(i.text?'<button class="btn" data-pdf="insight">'+icon("download")+' Download PDF</button>':"")+btn("Generate again","insight-redo","ghost","refresh")+'</div>');
+      $("insight-redo")?.addEventListener("click",()=>generateInsight(s,true));
+      const m=$("insight-mount");if(m&&window.Council){window.Council.onAgent=null;window.Council.mount(m,buildAgents(askNodes),i.nodes||{});}
+    };
+    state.insightOpen=s.id;
+    d.classList.add("opts-dialog");d.addEventListener("close",()=>d.classList.remove("opts-dialog"),{once:true});
+    if(existing&&!force){if(!d.open)d.showModal();show();return;}
+    if(existing?.busy)return;
+    if(state.ask.busy||state.recovery.busy)return toast("Please wait for the current task to finish.");
+    i=state.insights[s.id]={busy:true,nodes:{},question:receipt.summary||s.title,status:"Your team is looking through company records…"};
+    const live=!!(window.Council&&window.Council.available);
+    if(live)window.Council.begin(buildAgents(askNodes),{flow:"hub",hub:"orchestrator",sink:"synthesizer"});
+    if(!d.open)d.showModal();show();
+    const ctl=new AbortController();
+    d.addEventListener("close",()=>{if(i.busy)ctl.abort();},{once:true});
+    const feed=(t,p)=>{if(live)window.Council.feed(t,p);};
+    try{
+      await sse("/api/ask/stream",{question:insightPrompt(s,receipt),history:[]},ctl.signal,(type,x)=>{
+        if(type==="node_started"){i.nodes[x.node]={status:"active",role:x.role};i.status=(x.role||"The team")+" is working…";const st=$("insight-status");if(st&&state.insights[s.id]===i)st.textContent=i.status;feed("node_started",x);}
+        else if(type==="tool_call")i.nodes[x.node]={...i.nodes[x.node],status:"tool"};
+        else if(type==="node_completed"){i.nodes[x.node]={status:"complete",role:x.role};feed("node_completed",{node:x.node,status:"complete",output:x.output,role:x.role});}
+        else if(type==="answer"){Object.assign(i,{text:x.text,mode:x.mode,cites:(x.citations||[]).length,unverified:x.unverifiedNumbers||[]});i.nodes.synthesizer={status:"complete"};feed("node_completed",{node:"synthesizer",status:"complete",output:x.text,role:"Synthesis"});}
+        else if(type==="failed"){i.error=x.message||"The team couldn’t finish.";i.nodes[x.node]={status:"failed"};feed("failed",x);}
+        else if(type==="done")feed("done",x);
+      });
+    }catch(e){
+      if(e.name==="AbortError"){delete state.insights[s.id];if(state.page==="signals")renderSignals();return;}
+      i.error=e.message;
+    }
+    if(live&&i.text&&d.open)await pause(1600);  // let the last bubble land before the report replaces the animation
+    i.busy=false;if(!i.text&&!i.error)i.error="The team didn’t return an answer.";
+    show();if(state.page==="signals")renderSignals();
+  }
   async function loadSignals(){try{state.signals=preview?state.snapshot.webhooks:await api("/api/webhooks/samples");if(!state.selectedSignal)state.selectedSignal=state.signals[0]?.id;state.signalError=null;}catch(e){state.signalError=e.message;}if(state.page==="signals")renderSignals();}
   function renderSignals(){
     const s=state.signals.find(x=>x.id===state.selectedSignal),receipt=s&&state.receipts[s.id],busy=state.dispatching===s?.id;
     const stage=receipt?.ok?"done":receipt?"bad":busy?"active":"";
     const flow3d=!!(window.SignalFlow&&window.SignalFlow.available);
-    let detail=s?'<div class="detail-pad"><div class="signal-heading">'+sourceMark(s.source)+'<div><h2>'+esc(s.title)+'</h2><small>'+esc(s.system)+' · '+esc(s.department)+'</small></div></div><p>'+esc(s.description)+'</p><div class="pipeline"><div class="pipe '+(receipt||busy?"done":"")+'"><b>Step 1</b><strong>Event arrives</strong></div><div class="pipe '+stage+'"><b>Step 2</b><strong>Security check</strong></div><div class="pipe '+(receipt?.ok?"done":"")+'"><b>Step 3</b><strong>Team understands it</strong></div><div class="pipe '+(state.recovery.source===s.id?"done":"")+'"><b>Step 4</b><strong>Ready to plan</strong></div></div><div class="payload-head"><span>What the system sent</span><span class="label">'+esc(human(s.eventType))+'</span></div><pre>'+esc(pretty(s.payload))+'</pre><details><summary>Technical details (for reviewers)</summary><pre>'+esc(s.body+'\n\nSignature: '+s.signature)+'</pre></details><div class="action-row">'+btn(busy?"Receiving…":"Receive this event","deliver","btn","send")+btn("Try a tampered copy","tamper","ghost","shield")+'</div>'+
+    let detail=s?'<div class="detail-pad"><div class="signal-heading">'+sourceMark(s.source)+'<div><h2>'+esc(s.title)+'</h2><small>'+esc(s.system)+' · '+esc(s.department)+'</small></div></div><p>'+esc(s.description)+'</p><div class="pipeline"><div class="pipe '+(receipt||busy?"done":"")+'"><b>Step 1</b><strong>Event arrives</strong></div><div class="pipe '+stage+'"><b>Step 2</b><strong>Security check</strong></div><div class="pipe '+(receipt?.ok?"done":"")+'"><b>Step 3</b><strong>Team understands it</strong></div><div class="pipe '+(state.recovery.source===s.id?"done":"")+'"><b>Step 4</b><strong>Ready to plan</strong></div></div><div class="payload-head"><span>What the system sent</span><span class="label">'+esc(human(s.eventType))+'</span></div><div class="kv-wrap">'+kv(s.payload)+'</div><details><summary>Technical details (for reviewers)</summary><pre>'+esc(s.body+'\n\nSignature: '+s.signature)+'</pre></details><div class="action-row">'+btn(busy?"Receiving…":"Receive this event","deliver","btn","send")+btn("Try a tampered copy","tamper","ghost","shield")+'</div>'+
       (receipt?'<div style="margin-top:16px" class="notice '+(receipt.ok?"success":"error")+'"><strong>'+esc(receipt.ok?"Verified — the signature checked out":"Rejected — the signature didn’t match")+'</strong><br>'+esc(receipt.ok?receipt.data.summary:receipt.error)+'</div>':"")+
-      (receipt?.ok?'<div class="fetch-log"><div class="label">What the team understood</div><pre>'+esc(pretty(receipt.data.event))+'</pre>'+(receipt.data.fetched?.length?'<div class="label">The team then checked</div>'+receipt.data.fetched.map(f=>'<p class="muted">'+esc(f.summary)+'</p>').join(""):"")+'<div class="action-row">'+btn("Start a recovery plan","open-case","btn","arrow")+'</div></div>':"")+'</div>':notice(state.signalError||"Loading…");
+      (receipt?.ok?'<div class="fetch-log"><div class="label">What the team understood</div><div class="kv-wrap">'+kv(receipt.data.event)+'</div>'+(receipt.data.fetched?.length?'<div class="label">The team then checked</div>'+receipt.data.fetched.map(f=>'<p class="muted">'+esc(f.summary)+'</p>').join(""):"")+''+(preview?"":'<p class="insight-hint">'+icon("sparkle")+' New: get a plain-English summary and insights for this event, using company records.</p>')+'<div class="action-row">'+btn("Start a recovery plan","open-case","btn","arrow")+(preview?"":btn(state.insights?.[s.id]?.text?"View insights":state.insights?.[s.id]?.busy?"Generating…":"Generate insights","gen-insight","btn insight-btn"+(state.insights?.[s.id]?.text?" done":""),"sparkle"))+'</div></div>':"")+'</div>':notice(state.signalError||"Loading…");
     $("main").innerHTML=heading("Live signals","When something happens, the team hears it","Real systems send events — a leave request, a booking, a signed deal. Each one is security-checked, then your team can act on it.",btn("Refresh","reload-signals","ghost","refresh"))+
       (flow3d?'<div id="signal-flow" class="signal-flow"></div>':"")+
       '<div class="signal-layout"><section class="surface">'+head("Incoming","6 systems")+'<div class="signal-list">'+state.signals.map(x=>{const r=state.receipts[x.id];return '<button class="signal-row '+(s?.id===x.id?"active":"")+'" data-signal="'+esc(x.id)+'">'+sourceMark(x.source)+'<span class="signal-info"><strong>'+esc(x.title)+'</strong><small>'+esc(x.system)+'</small></span><span class="signal-state '+(r?.ok?"ok":r?"bad":"")+'">'+(r?.ok?"Verified":r?"Rejected":"Ready")+'</span></button>';}).join("")+'</div></section><section class="surface">'+head("Event details","Security-checked") + detail+'</section></div>'+
       '<section class="surface events-table">'+head("Recent events","This session")+(state.dispatches.length?table(state.dispatches.map(x=>({time:x.time,system:x.system,event:human(x.event),status:x.ok?"Verified":"Rejected"}))):'<div class="empty">Nothing yet. Pick an event on the left and receive it.</div>')+'</section>';
     $("reload-signals").onclick=loadSignals;document.querySelectorAll("[data-signal]").forEach(b=>b.onclick=()=>{state.selectedSignal=b.dataset.signal;renderSignals();});
-    if(s){$("deliver").disabled=!!state.dispatching;$("tamper").disabled=!!state.dispatching;$("deliver").onclick=()=>deliver(s,false);$("tamper").onclick=()=>deliver(s,true);if($("open-case"))$("open-case").onclick=()=>openSignalCase(s);}
+    if(s){$("deliver").disabled=!!state.dispatching;$("tamper").disabled=!!state.dispatching;$("deliver").onclick=()=>deliver(s,false);$("tamper").onclick=()=>deliver(s,true);if($("open-case"))$("open-case").onclick=()=>openSignalCase(s);if($("gen-insight"))$("gen-insight").onclick=()=>generateInsight(s);}
     if(flow3d&&$("signal-flow")){window.SignalFlow.mount($("signal-flow"));window.SignalFlow.setState(stage||"idle");}
   }
   async function deliver(s,tampered){
@@ -329,6 +418,15 @@
   }
   async function openSignalCase(s){
     try{const receipt=state.receipts[s.id]?.data;if(!receipt)return;
+      if(!preview){
+        // Live engine: hand the event to the chat as a ready-written prompt; the user reviews it and presses Send.
+        const a=state.ask;
+        if(!a.busy)a.question=((receipt.summary||s.title)+" What is the impact, and what are our recovery options?").slice(0,1000);
+        state.room.mode="ask";navigate("room");
+        setTimeout(()=>{const q=$("question");if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length);}},120);
+        toast("Added to the chat in the Operations room. Review it and press Send.");
+        return;
+      }
       const value=preview?state.snapshot.webhookCases[s.source]:await api("/api/event/state",{method:"POST",body:receipt.event});
       setCase(value.state,value.presetId,receipt.event,value.calendar,s.id);
       navigate("recovery");

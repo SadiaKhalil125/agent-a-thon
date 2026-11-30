@@ -88,3 +88,27 @@ html[data-theme=light]{--bg:#f3eee3;--rail:#eae3d5;--surface:#fffefa;--surface2:
 .ans-foot{font:10px var(--mono);color:var(--soft);border-top:1px solid var(--line);padding-top:8px}
 .ans-title{display:flex;align-items:center;gap:10px}.ans-title strong{font-size:14px;font-weight:600}
 .ans-q{margin:0;color:var(--mute);font-size:12px}
+
+/* Live signals: readable event details instead of raw JSON */
+.kv-wrap{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin:6px 0 14px}
+.kv{margin:0;display:flex;flex-direction:column}
+.kv.nested{margin:2px 0 4px;padding-left:12px;border-left:2px solid var(--line)}
+.kv-row{display:grid;grid-template-columns:minmax(110px,32%) 1fr;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:12px;line-height:1.5}
+.kv-row:last-child{border-bottom:0}
+.kv-row.block{grid-template-columns:1fr}
+.kv-row dt{color:var(--mute);font-weight:500}
+.kv-row.block>dt{color:var(--ink);font-weight:600}
+.kv-row dd{margin:0;color:var(--ink);word-break:break-word}
+.kv-item+.kv-item{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.insight-wait{display:flex;align-items:center;gap:10px;padding:18px 4px;color:var(--mute);font-size:12.5px}
+#dialog-content .ans-card{margin-top:0}
+
+/* Download PDF and the more noticeable Generate insights button */
+.ans-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:2px}
+.ans-actions .btn,.action-row .btn[data-pdf]{min-height:36px}
+.insight-hint{display:flex;align-items:center;gap:8px;margin:16px 0 4px;padding:9px 12px;border:1px dashed var(--accent);border-radius:10px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--ink);font-size:12px}
+.insight-hint svg{width:15px;height:15px;flex:none;color:var(--accent)}
+.insight-btn{position:relative;animation:insightPulse 2.2s ease-out infinite}
+.insight-btn.done{animation:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 6px 15px -9px #0008}
+@keyframes insightPulse{0%{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent)}70%,100%{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 0 0 14px transparent}}
+@media (prefers-reduced-motion:reduce){.insight-btn{animation:none}}
