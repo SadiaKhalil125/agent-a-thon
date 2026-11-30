@@ -1,5 +1,7 @@
 # CompanyTwin AI — Agent-a-thon repo
 
+<img width="1886" height="1081" alt="image" src="https://github.com/user-attachments/assets/c31c7308-f48b-43dc-9e8d-dd9ed10692f1" />
+
 **Organizational digital twin** demo for SSI Agent-A-Thon 2026: a fictional company ("Northstar Systems") → something happens (a person is out, a client asks for new work) → a visible multi-agent recovery flow → human approval → verified outcome. Product definition: [docs/PRD.md](./docs/PRD.md).
 
 All company data is fabricated. No real client, customer or SSI data is used anywhere.
